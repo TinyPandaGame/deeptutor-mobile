@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { useResource } from "../lib/resources";
-import { Button, C, Heading, Page, Row, Section } from "../ui";
+import { Button, useUiTheme, Heading, Page, Row, Section } from "../ui";
 import { explanationPresets } from "../lib/study-presets";
 import {
   Editor,
@@ -21,6 +21,7 @@ type Workspace = {
   instructions: string;
 };
 export function Workspaces() {
+  const { C } = useUiTheme();
   const { api, setWorkspace } = useAuth();
   const r = useResource<{ workspaces: Workspace[] }>(
     "/api/settings/workspace/registrations",

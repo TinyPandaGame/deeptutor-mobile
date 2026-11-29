@@ -10,7 +10,7 @@ import { router } from "expo-router";
 import { questionDraft } from "../lib/drafts";
 import { useAuth } from "../lib/auth";
 import { temporaryBytes } from "../lib/temporary-files";
-import { Button, C, Field, s } from "../ui";
+import { Button, useUiTheme, Field } from "../ui";
 import { Chips, Prose, SmallAction } from "./common";
 import { GeneratedFile } from "./generated-file";
 import { useChatBubble } from "../lib/chat-bubble-context";
@@ -32,6 +32,7 @@ function Video({ uri }: { uri: string }) {
   return <VideoView player={player} style={{ width: "100%", height: 240 }} nativeControls contentFit="contain" />;
 }
 function Audio({ uri }: { uri: string }) {
+  const { s } = useUiTheme();
   const player = useAudioPlayer(uri);
   const status = useAudioPlayerStatus(player);
   return <View style={{ gap: 10 }}>
@@ -41,6 +42,7 @@ function Audio({ uri }: { uri: string }) {
   </View>;
 }
 function ProtectedMedia({ url, kind }: { url: string; kind: "image" | "audio" | "video" }) {
+  const { s } = useUiTheme();
   const { api } = useAuth();
   const conversation = useConversationCache();
   const key = `${api?.scope}:${url}`;
@@ -73,6 +75,7 @@ export function QuestionCard({
   showSave?: boolean;
   answerValue?: string; onAnswerChange?: (value: string) => void;
 }) {
+  const { C, s } = useUiTheme();
   const bubble = useChatBubble();
   const { api } = useAuth();
   const [localAnswer, setLocalAnswer] = useState("");
@@ -148,6 +151,7 @@ export function QuestionCard({
   );
 }
 function FlashCard({ card }: { card: Data }) {
+  const { s } = useUiTheme();
   const [back, setBack] = useState(false);
   return (
     <View style={[s.card, { gap: 12 }]}>
@@ -171,6 +175,7 @@ export function Content({
   onAnswer?: (question: Data, text: string) => Promise<void>;
   depth?: number;
 }) {
+  const { s } = useUiTheme();
   if (depth > 8) return null;
   if (typeof value === "string") return <Prose text={value} />;
   if (Array.isArray(value))

@@ -10,7 +10,7 @@ import { Text, View } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { useResource } from "../lib/resources";
-import { Button, C, Field, Heading, Page, Row, Section, s } from "../ui";
+import { Button, useUiTheme, Field, Heading, Page, Row, Section } from "../ui";
 import {
   Actions,
   Chips,
@@ -46,6 +46,7 @@ type Suggestion = {
   blocks?: Record<string, unknown>[];
 };
 export function Writing({ id = "" }: { id?: string }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const list = useResource<{ documents: Document[] }>("/api/documents");
   const r = useResource<Document>(id ? `/api/documents/${enc(id)}` : null);

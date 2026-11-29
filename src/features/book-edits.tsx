@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { Button, C, Field, Heading, Page, Row, Section, s } from "../ui";
+import { Button, useUiTheme, Field, Heading, Page, Row, Section } from "../ui";
 import { ApiError, type TutorClient } from "../lib/client";
 import {
   bookEditDecision,
@@ -48,6 +48,7 @@ function editLabel(edit: BookEditProposal) {
 }
 
 export function BookEdits({ api, bookId, revision, chapters, pages, edits, locked, allowStructure, onChanged }: BookEditsProps) {
+  const { C, s } = useUiTheme();
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<BookEditProposal | null>(null);
   const action = useAction();
@@ -146,6 +147,7 @@ function BookStructureForm({ chapters, pages, disabled, preview }: {
   disabled: boolean;
   preview: (input: BookEditInput) => void;
 }) {
+  const { C, s } = useUiTheme();
   const editableChapters = chapters.filter(chapter => chapter.id && chapter.contentType !== "overview");
   const editableChapterIds = new Set(editableChapters.map(chapter => chapter.id));
   const outlinePageIds = new Set(editableChapters.flatMap(chapter => chapter.pageIds));

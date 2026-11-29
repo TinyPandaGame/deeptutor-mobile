@@ -3,11 +3,12 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TextCopyActions } from './TextCopyActions';
 import { ReadAloud } from '../features/read-aloud';
-import { Button, C, s } from '../ui';
+import { Button, useUiTheme } from '../ui';
 
 export function MessageActions({ text, conversation, onClose, children }: {
   text: string; conversation: string; onClose: () => void; children?: ReactNode;
 }) {
+  const { C, s } = useUiTheme();
   return <Modal transparent animationType="fade" onRequestClose={onClose}>
     <View style={{ flex: 1, justifyContent: 'flex-end' }}>
       <Pressable accessibilityLabel="关闭消息操作" onPress={onClose}

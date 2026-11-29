@@ -6,9 +6,10 @@ import * as DocumentPicker from "expo-document-picker";
 import { useAuth } from "../lib/auth";
 import { materialUpload } from "../lib/material-upload";
 import { useResource } from "../lib/resources";
-import { Button, Heading, Page, Section, s } from "../ui";
+import { Button, Heading, Page, Section, useUiTheme } from "../ui";
 
 export default function AddMaterial() {
+  const { s } = useUiTheme();
   const { api, user } = useAuth();
   const formats = useResource<{ extensions: string[] }>(
     "/api/reading/supported-formats",

@@ -6,7 +6,7 @@ import { useResource } from "../lib/resources";
 import type { Session } from "../lib/client";
 import { threadSource, visibleBranch, type SourceContext } from "../lib/chat-actions";
 import { compactConversationTitle } from "../lib/conversation";
-import { Button, C, Heading, Page, Row, Section, s } from "../ui";
+import { Button, useUiTheme, Heading, Page, Row, Section } from "../ui";
 import { FormModal, ResourceState, enc, useAction } from "./common";
 
 export function ChatThreads({ sessionId, onClose }: { sessionId: string; onClose: () => void }) {
@@ -18,6 +18,7 @@ export function ChatThreads({ sessionId, onClose }: { sessionId: string; onClose
   </Page></FormModal>;
 }
 export function ThreadSourceEditor({ sessionId, source, onSave, onClose }: { sessionId: string; source: SourceContext; onSave: (value: SourceContext) => void; onClose: () => void }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const r = useResource<Session>(`/api/sessions/${enc(source.parent_session_id)}`);
   const [selected, setSelected] = useState<string | number | null>(source.quoted_message_id);

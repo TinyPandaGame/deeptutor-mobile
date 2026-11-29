@@ -4,13 +4,15 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useFonts } from "expo-font";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { AuthProvider, useAuth } from "../lib/auth";
-import { Button, C, Empty, Loading, Page } from "../ui";
+import { Button, useUiTheme, Empty, Loading, Page } from "../ui";
 import Connect from "./connect";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ShareObserver } from "../lib/share-observer";
 import { OtaNotice } from "../components/OtaNotice";
 import { LearningDisplayProvider } from "../lib/learning-display-context";
+import { UiThemeProvider } from "../lib/ui-theme-context";
 function Routes() {
+  const { C } = useUiTheme();
   const { api, user, booting, bootError, restore, editConnections, needsConnection } = useAuth();
   if (needsConnection && !booting) return <Connect />;
   if (booting)
@@ -72,17 +74,19 @@ export default function RootLayout() {
   if (!fonts) return null;
   return (
     <SafeAreaProvider>
-      <KeyboardProvider>
-      <AuthProvider>
-        <LearningDisplayProvider>
-        <StatusBar style="dark" />
-        <OtaNotice />
-        <SafeAreaProvider>
-          <Routes />
-        </SafeAreaProvider>
-        </LearningDisplayProvider>
-      </AuthProvider>
-      </KeyboardProvider>
+      <UiThemeProvider>
+        <KeyboardProvider>
+          <AuthProvider>
+            <LearningDisplayProvider>
+              <StatusBar style="dark" />
+              <OtaNotice />
+              <SafeAreaProvider>
+                <Routes />
+              </SafeAreaProvider>
+            </LearningDisplayProvider>
+          </AuthProvider>
+        </KeyboardProvider>
+      </UiThemeProvider>
     </SafeAreaProvider>
   );
 }

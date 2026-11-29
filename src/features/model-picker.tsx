@@ -4,10 +4,11 @@ import { router } from 'expo-router';
 import { useAuth } from '../lib/auth';
 import { loadModelOptions, selectedModel, selectionKey, supportsTurnReasoning, type ModelSelection, type ModelOptions } from '../lib/models';
 import { reasoningEffort, reasoningLabel, reasoningLevels } from '../lib/reasoning-effort';
-import { Button, Heading, Page, Row, Section, s } from '../ui';
+import { Button, Heading, Page, Row, Section, useUiTheme } from '../ui';
 import { Chips, FormModal } from './common';
 
 export function ModelPicker({ value, onChange, onClose, allowReasoning = false, title = '切换模型', sub = '用于下一条新提问，当前回复不受影响' }: { value: ModelSelection | null; onChange: (value: ModelSelection | null) => void; onClose: () => void; allowReasoning?: boolean; title?: string; sub?: string }) {
+  const { s } = useUiTheme();
   const { api } = useAuth();
   const [data, setData] = useState<ModelOptions | null>(null);
   const [draft, setDraft] = useState(value);

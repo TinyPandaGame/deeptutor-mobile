@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { EMPTY_DISCOVERY, ModelDiscovery, type DiscoveryState } from '../lib/model-discovery';
 import type { Service } from '../lib/models';
-import { Button, C, Field, Row, s } from '../ui';
+import { Button, useUiTheme, Field, Row } from '../ui';
 
 export function useModelDiscovery(path: string, payload: unknown, service: Service, enabled: boolean) {
   const { api } = useAuth();
@@ -22,6 +22,7 @@ export function useModelDiscovery(path: string, payload: unknown, service: Servi
 export function ModelChoices({ models, selected, existing = [], onChange, disabled = false }: {
   models: string[]; selected: string[]; existing?: string[]; onChange: (values: string[]) => void; disabled?: boolean;
 }) {
+  const { s } = useUiTheme();
   const [query, setQuery] = useState('');
   const rows = [...new Set([...selected, ...models])].filter(id => id.toLowerCase().includes(query.trim().toLowerCase()));
   return <View style={{ gap: 10 }}>
@@ -38,6 +39,7 @@ export function ModelChoices({ models, selected, existing = [], onChange, disabl
   </View>;
 }
 export function DiscoveryStatus({ value }: { value: ReturnType<typeof useModelDiscovery> }) {
+  const { C, s } = useUiTheme();
   return <>
     <Button title={value.loading ? '正在获取模型…' : '重新获取模型'} secondary busy={value.loading} disabled={!value.enabled} onPress={value.refresh} />
     {!!value.error && <Text accessibilityRole="alert" style={{ color: C.danger }}>{value.error}</Text>}

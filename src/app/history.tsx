@@ -4,9 +4,10 @@ import { View, Text } from "react-native";
 import { router } from "expo-router";
 import { useResource } from "../lib/resources";
 import { Session } from "../lib/client";
-import { Button, Empty, Failure, Heading, Loading, Page, Row, s } from "../ui";
+import { Button, Empty, Failure, Heading, Loading, Page, Row, useUiTheme } from "../ui";
 import { DeleteConversationButton } from "../features/conversation-delete";
 export default function History() {
+  const { s } = useUiTheme();
   const [page, setPage] = useState(0);
   const r = useResource<{ sessions: Session[] }>(
     `/api/sessions?limit=50&offset=${page * 50}`,

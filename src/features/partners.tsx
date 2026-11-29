@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { useResource } from "../lib/resources";
-import { Button, C, Field, Heading, Page, Row, s } from "../ui";
+import { Button, useUiTheme, Field, Heading, Page, Row } from "../ui";
 import {
   Actions,
   Editor,
@@ -26,6 +26,7 @@ type Partner = {
 };
 type History = { role: string; content: string };
 export function Partners({ id = "" }: { id?: string }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const list = useResource<Partner[]>("/api/partners");
   const detail = useResource<Partner>(id ? `/api/partners/${enc(id)}` : null);

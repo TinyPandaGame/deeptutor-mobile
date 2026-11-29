@@ -6,7 +6,7 @@ import { useAuth } from "../lib/auth";
 import { useResource, useJobPolling } from "../lib/resources";
 import { uploadBody } from "../lib/upload";
 import { ExportFile } from "./export";
-import { Button, C, Heading, Page, Row, Section, s } from "../ui";
+import { Button, useUiTheme, Heading, Page, Row, Section } from "../ui";
 import {
   Actions,
   Editor,
@@ -28,6 +28,7 @@ type KB = {
   rag_provider?: string;
 };
 export function Knowledge({ id = "" }: { id?: string }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const path = `/api/knowledge-bases/${enc(id)}`;
   const list = useResource<KB[]>("/api/knowledge-bases");

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { useAuth } from "../lib/auth";
 import { useResource } from "../lib/resources";
-import { Button, Heading, Page, Section, s } from "../ui";
+import { Button, Heading, Page, Section, useUiTheme } from "../ui";
 import {
   Actions,
   Editor,
@@ -35,6 +35,7 @@ function day(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 export function Calendar() {
+  const { s } = useUiTheme();
   const { api } = useAuth();
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),

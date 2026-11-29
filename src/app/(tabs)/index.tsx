@@ -5,7 +5,7 @@ import { Material, Session, Stats } from "../../lib/client";
 import { useResource } from "../../lib/resources";
 import {
   Button,
-  C,
+  useUiTheme,
   Empty,
   Failure,
   Heading,
@@ -13,9 +13,9 @@ import {
   Page,
   Row,
   Section,
-  s,
 } from "../../ui";
 export default function Home() {
+  const { C, s } = useUiTheme();
   const stats = useResource<Stats>("/api/question-notebook/stats");
   const sessions = useResource<{ sessions: Session[] }>(
     "/api/sessions?limit=5",
@@ -34,7 +34,7 @@ export default function Home() {
     <Page>
       <Heading title="我的学习" sub={`${greeting}，今天也进步一点点`} />
       <View style={s.hero}>
-        <Text style={{ color: "#BDE2D6", fontSize: 13, letterSpacing: 1 }}>
+        <Text style={{ color: C.heroKicker, fontSize: 13, letterSpacing: 1 }}>
           一点一点，学得更明白
         </Text>
         <Text
@@ -47,7 +47,7 @@ export default function Home() {
         >
           {stats.data?.unresolved ? "从一道错题开始" : "今天想学懂什么？"}
         </Text>
-        <Text style={{ color: "#DBEEE7", lineHeight: 23 }}>
+        <Text style={{ color: C.heroDetail, lineHeight: 23 }}>
           {stats.data?.unresolved
             ? `还有 ${stats.data.unresolved} 道错题可以回顾。\n不着急，先弄懂一题就很好。`
             : "有不懂的就问一问，\n把每一个小问题都慢慢弄清楚。"}
@@ -63,7 +63,7 @@ export default function Home() {
           }
         />
       </View>
-      <View style={{ flexDirection: "row", gap: 12, marginTop: 16 }}>
+      <View style={{ flexDirection: "row", gap: 12, marginVertical: 16 }}>
         <Pressable
           style={[s.card, { flex: 1, gap: 8 }]}
           onPress={() => router.push("/chat/new")}
@@ -79,7 +79,7 @@ export default function Home() {
               flex: 1,
               gap: 8,
               backgroundColor: C.peach,
-              borderColor: "#F0DFC9",
+              borderColor: C.peachBorder,
             },
           ]}
           onPress={() => router.push("/capture")}

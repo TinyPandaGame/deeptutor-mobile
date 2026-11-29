@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import { useAuth } from "../lib/auth";
 import { useResource, useJobPolling } from "../lib/resources";
-import { Button, C, Heading, Page, Row, Section, s } from "../ui";
+import { Button, useUiTheme, Heading, Page, Row, Section } from "../ui";
 import {
   Actions,
   Editor,
@@ -41,6 +41,7 @@ export function Memory({
   id?: string;
   layer?: string;
 }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const overview = useResource<{ docs: Doc[] }>("/api/memory/overview");
   const path = `/api/memory/doc/${enc(layer)}/${enc(id)}`;

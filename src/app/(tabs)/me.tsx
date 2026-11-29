@@ -4,16 +4,17 @@ import { router } from "expo-router";
 import { useAuth } from "../../lib/auth";
 import { APP_RELEASE } from "../../lib/app-release";
 import { feature } from "../../features/common";
+import { ThemeChoices } from "../../components/ThemeChoices";
 import {
   Button,
-  C,
+  useUiTheme,
   Heading,
   Page,
   Row,
   Section,
-  s,
 } from "../../ui";
 export default function Me() {
+  const { C, s } = useUiTheme();
   const { api, user, logout, config, editConnections } = useAuth();
   const [busy, setBusy] = useState(false);
   return (
@@ -36,6 +37,7 @@ export default function Me() {
         </View>
         <Text style={s.tag}>{api?.mode === "anonymous" ? "已连接" : "已登录"}</Text>
       </View>
+      <ThemeChoices />
       <Section title="学习记录" />
       <Row
         title="全部功能"

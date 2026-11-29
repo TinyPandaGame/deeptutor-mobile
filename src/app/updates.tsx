@@ -2,11 +2,12 @@ import { useEffect } from "react";
 import { Platform, Text, View } from "react-native";
 import { APP_RELEASE } from "../lib/app-release";
 import { readableReleaseNotes, RELEASES_URL } from "../lib/updates";
-import { Button, C, Heading, Page, Section, s } from "../ui";
+import { Button, useUiTheme, Heading, Page, Section } from "../ui";
 import { ota, useOta } from "../lib/ota";
 import { downloadUpdate, openRelease, restartForUpdate } from "../lib/update-actions";
 
 export default function Updates() {
+  const { C, s } = useUiTheme();
   const state = useOta();
   useEffect(() => { void ota.check(); }, []);
   const { offer, status } = state;

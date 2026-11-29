@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { useResource } from '../lib/resources';
-import { Button, C, Field, Heading, Page, Row, Section, s } from '../ui';
+import { Button, useUiTheme, Field, Heading, Page, Row, Section } from '../ui';
 import { Chips, Editor, FormModal, ResourceState, SmallAction, useAction } from './common';
 import { PersonalModels } from './personal-models';
 import { ModelImport } from './model-import';
@@ -13,6 +13,7 @@ import { applyModelEdit, discoveryModels, managedProvider, modelEdit, providerEd
 function ProviderEditor({ source, choices, service, onClose, onSaved }: {
   source: ProviderSource; choices: ProviderChoice[]; service: Service; onClose: () => void; onSaved: () => Promise<void>;
 }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const p = source.provider;
   const [name, setName] = useState(p.name);
@@ -53,6 +54,7 @@ function ProviderEditor({ source, choices, service, onClose, onSaved }: {
 function ModelEditor({ service, catalog, profile, model, onClose, onSaved }: {
   service: Service; catalog: Catalog; profile?: Provider; model?: Model; onClose: () => void; onSaved: () => Promise<void>;
 }) {
+  const { C } = useUiTheme();
   const { api } = useAuth();
   const sources = providerSources(catalog).filter(p => !managedProvider(p.provider));
   const [found, setFound] = useState<{ source: string; models: string[] } | null>(null);
@@ -94,6 +96,7 @@ function ModelEditor({ service, catalog, profile, model, onClose, onSaved }: {
 }
 
 export function Models() {
+  const { C, s } = useUiTheme();
   const { api, user } = useAuth();
   const isAdmin = api?.mode === 'anonymous' || user?.role === 'admin';
   const settings = useResource<ModelSettings>(isAdmin ? '/api/settings' : null);

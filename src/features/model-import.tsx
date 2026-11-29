@@ -3,13 +3,14 @@ import { Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { existingProviderModels, importModels, providerRefKey } from '../lib/model-discovery';
 import { managedProvider, providerSources, type Catalog, type ProviderSource, type Service } from '../lib/models';
-import { Button, C, Field, Heading, Page, s } from '../ui';
+import { Button, useUiTheme, Field, Heading, Page } from '../ui';
 import { Chips, FormModal, useAction } from './common';
 import { DiscoveryStatus, ModelChoices, useModelDiscovery } from './model-discovery';
 
 export function ModelImport({ catalog, service, onSaved, onClose }: {
   catalog: Catalog; service: Service; onSaved: () => Promise<void>; onClose: () => void;
 }) {
+  const { s } = useUiTheme();
   const sources = providerSources(catalog).filter(p => !managedProvider(p.provider));
   const [chosen, setChosen] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -24,6 +25,7 @@ export function ModelImport({ catalog, service, onSaved, onClose }: {
 function ImportChoices({ source, catalog, service, onSaved, onClose, setBusy }: {
   source: ProviderSource; catalog: Catalog; service: Service; onSaved: () => Promise<void>; onClose: () => void; setBusy: (v: boolean) => void;
 }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const [selected, setSelected] = useState<string[]>([]);
   const [manual, setManual] = useState('');

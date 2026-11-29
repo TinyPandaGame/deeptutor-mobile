@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { useResource } from "../lib/resources";
 import { favoriteMetadata } from "../lib/learning-records";
-import { Button, Heading, Page, Row, Section, s } from "../ui";
+import { Button, Heading, Page, Row, Section, useUiTheme } from "../ui";
 import {
   Actions,
   Editor,
@@ -36,6 +36,7 @@ type Notebook = {
   records: RecordItem[];
 };
 export function Notebooks({ id = "" }: { id?: string }) {
+  const { s } = useUiTheme();
   const { api } = useAuth();
   const list = useResource<{ notebooks: Notebook[] }>("/api/notebooks");
   const detail = useResource<Notebook>(id ? `/api/notebooks/${enc(id)}` : null);

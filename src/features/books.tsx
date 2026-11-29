@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { useResource, useJobPolling } from "../lib/resources";
-import { Button, C, Heading, Page, Row, Section, s } from "../ui";
+import { Button, useUiTheme, Heading, Page, Row, Section } from "../ui";
 import { gradePresets } from "../lib/study-presets";
 import {
   Actions,
@@ -86,6 +86,7 @@ const statuses: Record<string, string> = {
   partial: "部分内容已完成",
 };
 export function Books({ id = "", page = "" }: { id?: string; page?: string }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const list = useResource<{ books: Book[]; can_create: boolean }>(
     "/api/books",

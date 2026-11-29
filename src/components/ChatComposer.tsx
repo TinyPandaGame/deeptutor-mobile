@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { C, Icon, s, type IconName } from "../ui";
+import { useUiTheme, Icon, type IconName } from "../ui";
+import type { UiPalette } from "../lib/ui-theme";
 
 export type ComposerTool = {
   key: string;
@@ -22,6 +23,8 @@ export function ChatComposer({ text, onChangeText, onSend, editable, sendDisable
   tools: ComposerTool[];
   modelLabel: string;
 }) {
+  const { C, s } = useUiTheme();
+  const styles = useMemo(() => composerStyles(C), [C]);
   const input = useRef<TextInput>(null);
   const [expanded, setExpanded] = useState(false);
   const showingTools = expanded && !toolsDisabled;
@@ -54,6 +57,7 @@ export function ChatComposer({ text, onChangeText, onSend, editable, sendDisable
         ref={input}
         accessibilityLabel="输入问题"
         placeholder="把问题告诉我…"
+        placeholderTextColor={C.placeholder}
         value={text}
         onChangeText={onChangeText}
         onFocus={() => setExpanded(false)}
@@ -88,19 +92,21 @@ export function ChatComposer({ text, onChangeText, onSend, editable, sendDisable
   </View>;
 }
 
-const styles = StyleSheet.create({
-  bar: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
-  input: { flex: 1, minWidth: 0, minHeight: 44, maxHeight: 125, paddingHorizontal: 12,
-    paddingVertical: 10, borderRadius: 12, backgroundColor: C.bg },
-  more: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: C.line,
-    alignItems: "center", justifyContent: "center" },
-  send: { minWidth: 54, minHeight: 44, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 12,
-    backgroundColor: C.teal, alignItems: "center", justifyContent: "center" },
-  sendText: { color: C.white, fontSize: 15, fontWeight: "600" },
-  panel: { gap: 14, paddingTop: 8, paddingBottom: 4 },
-  grid: { flexDirection: "row", flexWrap: "wrap", columnGap: "5%", rowGap: 16 },
-  tool: { width: "30%", alignItems: "center", gap: 7 },
-  toolIcon: { width: 54, height: 50, borderRadius: 14, backgroundColor: C.bg,
-    borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center" },
-  toolText: { color: C.ink, fontSize: 13, lineHeight: 19, textAlign: "center" },
-});
+function composerStyles(C: UiPalette) {
+  return StyleSheet.create({
+    bar: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+    input: { flex: 1, minWidth: 0, minHeight: 44, maxHeight: 125, paddingHorizontal: 12,
+      paddingVertical: 10, borderRadius: 12, backgroundColor: C.bg },
+    more: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: C.line,
+      alignItems: "center", justifyContent: "center" },
+    send: { minWidth: 54, minHeight: 44, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 12,
+      backgroundColor: C.teal, alignItems: "center", justifyContent: "center" },
+    sendText: { color: C.white, fontSize: 15, fontWeight: "600" },
+    panel: { gap: 14, paddingTop: 8, paddingBottom: 4 },
+    grid: { flexDirection: "row", flexWrap: "wrap", columnGap: "5%", rowGap: 16 },
+    tool: { width: "30%", alignItems: "center", gap: 7 },
+    toolIcon: { width: 54, height: 50, borderRadius: 14, backgroundColor: C.bg,
+      borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center" },
+    toolText: { color: C.ink, fontSize: 13, lineHeight: 19, textAlign: "center" },
+  });
+}

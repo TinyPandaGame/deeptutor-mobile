@@ -1,5 +1,5 @@
 import { Text, View, ScrollView } from "react-native";
-import { C, s } from "../ui";
+import { useUiTheme } from "../ui";
 import { Content, Data, array, object, string } from "./content";
 import { Prose, SmallAction } from "./common";
 export const blockLabels: Record<string, string> = {
@@ -74,6 +74,7 @@ export function NativeBlocks({
   onEdit?: (b: Data) => void;
   onDelete?: (b: Data) => void;
 }) {
+  const { C, s } = useUiTheme();
   return (
     <View style={{ gap: 14 }}>
       {blocks.map((b, i) => {

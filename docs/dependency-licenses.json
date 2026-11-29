@@ -1514,6 +1514,13 @@
       "resolved": "https://registry.npmjs.org/@types/d3-zoom/-/d3-zoom-3.0.9.tgz"
     },
     {
+      "package": "@types/emscripten",
+      "version": "1.41.6",
+      "license": "MIT",
+      "developmentOnly": false,
+      "resolved": "https://registry.npmjs.org/@types/emscripten/-/emscripten-1.41.6.tgz"
+    },
+    {
       "package": "@types/estree",
       "version": "1.0.10",
       "license": "MIT",
@@ -2121,6 +2128,13 @@
       "license": "MIT",
       "developmentOnly": false,
       "resolved": "https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz"
+    },
+    {
+      "package": "barcode-detector",
+      "version": "3.2.5",
+      "license": "MIT",
+      "developmentOnly": false,
+      "resolved": "https://registry.npmjs.org/barcode-detector/-/barcode-detector-3.2.5.tgz"
     },
     {
       "package": "base64-js",
@@ -3318,6 +3332,13 @@
       "license": "MIT",
       "developmentOnly": false,
       "resolved": "https://registry.npmjs.org/expo-build-properties/-/expo-build-properties-57.0.23.tgz"
+    },
+    {
+      "package": "expo-camera",
+      "version": "57.0.6",
+      "license": "MIT",
+      "developmentOnly": false,
+      "resolved": "https://registry.npmjs.org/expo-camera/-/expo-camera-57.0.6.tgz"
     },
     {
       "package": "expo-clipboard",
@@ -6839,6 +6860,13 @@
       "license": "MIT",
       "developmentOnly": true,
       "resolved": "https://registry.npmjs.org/zod-validation-error/-/zod-validation-error-4.0.2.tgz"
+    },
+    {
+      "package": "zxing-wasm",
+      "version": "3.1.8",
+      "license": "MIT",
+      "developmentOnly": false,
+      "resolved": "https://registry.npmjs.org/zxing-wasm/-/zxing-wasm-3.1.8.tgz"
     }
   ]
 }

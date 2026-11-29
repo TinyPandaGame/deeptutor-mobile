@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { useResource } from "../lib/resources";
-import { Button, C, Field, Heading, Page, Row, Section, s } from "../ui";
+import { Button, useUiTheme, Field, Heading, Page, Row, Section } from "../ui";
 import {
   Actions,
   Editor,
@@ -35,6 +35,7 @@ type Topic = {
   session_count: number;
 };
 export function Mastery({ id = "" }: { id?: string }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const list = useResource<{ topics: Topic[] }>("/api/mastery-paths/topics");
   const r = useResource<Topic>(
@@ -198,6 +199,7 @@ export function Mastery({ id = "" }: { id?: string }) {
 }
 
 function CreateMasteryTopic({ onClose }: { onClose: () => void }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const [name, setName] = useState("");
   const [goal, setGoal] = useState("");
@@ -245,6 +247,7 @@ function PracticeSourcePicker({ selected, onToggle }: {
   selected: PracticeSource[];
   onToggle: (source: PracticeSource) => void;
 }) {
+  const { s } = useUiTheme();
   const { api } = useAuth();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState({ search: "", page: 0 });

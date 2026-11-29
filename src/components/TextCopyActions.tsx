@@ -4,9 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { clipboardText } from '../lib/copy-content';
 import { copyText } from '../lib/native-clipboard';
 import { useContentAction } from '../lib/use-content-action';
-import { Button, C, Heading, s } from '../ui';
+import { Button, useUiTheme, Heading } from '../ui';
 
 export function TextCopyActions({ text, disabled = false }: { text: string; disabled?: boolean }) {
+  const { C, s } = useUiTheme();
   const plain = useMemo(() => disabled ? '' : clipboardText(text), [text, disabled]);
   const action = useContentAction(text);
   const [selection, setSelection] = useState<{ api: typeof action.api; text: string } | null>(null);

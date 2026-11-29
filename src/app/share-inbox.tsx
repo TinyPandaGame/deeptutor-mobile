@@ -6,9 +6,10 @@ import { shareInbox } from "../lib/share-inbox";
 import { assertShareAccount, type SharedBatch } from "../lib/share-policy";
 import { useAuth } from "../lib/auth";
 import { materialUpload } from "../lib/material-upload";
-import { Button, Empty, Failure, Heading, Loading, Page, s } from "../ui";
+import { Button, Empty, Failure, Heading, Loading, Page, useUiTheme } from "../ui";
 
 export default function ShareInbox() {
+  const { s } = useUiTheme();
   const { api, user } = useAuth();
   const [batches, setBatches] = useState<SharedBatch[]>([]);
   const [loading, setLoading] = useState(true);

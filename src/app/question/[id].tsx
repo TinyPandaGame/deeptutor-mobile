@@ -21,7 +21,7 @@ import { copyQuestionImages } from "../../lib/question-images";
 import { saveQuestionEntry } from "../../lib/question-entry";
 import {
   Button,
-  C,
+  useUiTheme,
   Failure,
   Field,
   Heading,
@@ -29,9 +29,9 @@ import {
   Loading,
   Page,
   Section,
-  s,
 } from "../../ui";
 function NewQuestion() {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const [draft] = useState(() => (api ? questionDraft.take(api) : undefined));
   const [question, setQuestion] = useState(draft?.question || "");
@@ -370,6 +370,7 @@ function NewQuestion() {
   );
 }
 function QuestionDetail({ id }: { id: string }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const r = useResource<Question>(
     `/api/question-notebook/entries/${encodeURIComponent(id)}`,

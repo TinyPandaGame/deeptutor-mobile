@@ -10,7 +10,7 @@ import { useResource } from "../../lib/resources";
 import { Question } from "../../lib/client";
 import { Chips } from "../../features/common";
 import {
-  C,
+  useUiTheme,
   Button,
   Empty,
   Failure,
@@ -19,9 +19,9 @@ import {
   Icon,
   Loading,
   Page,
-  s,
 } from "../../ui";
 export default function Mistakes() {
+  const { C, s } = useUiTheme();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState({ search: "", filter: "all", page: 0 });

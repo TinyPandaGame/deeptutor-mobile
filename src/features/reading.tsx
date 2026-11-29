@@ -4,7 +4,7 @@ import { Alert, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { useResource, useJobPolling } from "../lib/resources";
-import { Button, C, Field, Heading, Page, Row, Section, s } from "../ui";
+import { Button, useUiTheme, Field, Heading, Page, Row, Section } from "../ui";
 import {
   Actions,
   Chips,
@@ -67,6 +67,7 @@ export function Reading({
   return <Library />;
 }
 function Library() {
+  const { C } = useUiTheme();
   const { api } = useAuth();
   const groups = useResource<{ workspaces: Workspace[] }>(base + "/workspaces");
   const materials = useResource<{ materials: Material[] }>(
@@ -228,6 +229,7 @@ function Library() {
   );
 }
 function Collection({ id }: { id: string }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const path = base + "/workspaces/" + enc(id);
   const r = useResource<{
@@ -499,6 +501,7 @@ function Collection({ id }: { id: string }) {
   );
 }
 function Reader({ id, workspace }: { id: string; workspace: string }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const path = base + "/materials/" + enc(id);
   const r = useResource<Material>(path);

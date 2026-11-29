@@ -1,7 +1,8 @@
 import { Redirect, Tabs } from "expo-router";
 import { useAuth } from "../../lib/auth";
-import { C, Icon } from "../../ui";
+import { useUiTheme, Icon } from "../../ui";
 export default function TabLayout() {
+  const { C, comic } = useUiTheme();
   if (!useAuth().user) return <Redirect href="/login" />;
   return (
     <Tabs
@@ -9,7 +10,8 @@ export default function TabLayout() {
         headerShown: false,
         tabBarActiveTintColor: C.teal,
         tabBarInactiveTintColor: C.muted,
-        tabBarStyle: { backgroundColor: C.white, borderTopColor: C.line },
+        tabBarStyle: { backgroundColor: C.white, borderTopColor: C.line, ...(comic && { borderTopWidth: 2 }) },
+        tabBarActiveBackgroundColor: comic ? C.pale : undefined,
         tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
         tabBarHideOnKeyboard: true,
       }}

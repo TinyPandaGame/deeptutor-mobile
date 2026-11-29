@@ -2,11 +2,12 @@ import { useEffect } from "react";
 import { AppState, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ota, useOta } from "../lib/ota";
-import { C, s } from "../ui";
+import { useUiTheme } from "../ui";
 import { promptForUpdate, restartForUpdate } from "../lib/update-actions";
 import { observeUpdateChecks } from "../lib/update-lifecycle";
 
 export function OtaNotice() {
+  const { C, s } = useUiTheme();
   const state = useOta();
   useEffect(() => observeUpdateChecks(ota, {
     current: () => AppState.currentState,

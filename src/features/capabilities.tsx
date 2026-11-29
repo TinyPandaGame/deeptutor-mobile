@@ -5,7 +5,7 @@ import { useAuth } from "../lib/auth";
 import { useComposerDraft } from "../lib/use-composer-draft";
 import { mergeChatOptions, type Capability, type ChatOptions, type KnowledgeBase, type Persona } from "../lib/learning-options";
 import { explanationPresets } from "../lib/study-presets";
-import { Button, Field, Heading, Page, Row, Section, s } from "../ui";
+import { Button, Field, Heading, Page, Row, Section, useUiTheme } from "../ui";
 import {
   Actions,
   Chips,
@@ -51,6 +51,7 @@ export const defaultOptions = (capability = "chat"): ChatOptions => ({
   config: { ...defaults[capability] },
 });
 function NoOptions({ message, retry }: { message: string; retry: () => void }) {
+  const { s } = useUiTheme();
   return (
     <View style={[s.notice, { gap: 12 }]}>
       <Text style={s.muted}>{message}</Text>
@@ -69,6 +70,7 @@ export function CapabilityOptions({
   onClose: () => void;
   allowWorkspaceDefault?: boolean;
 }) {
+  const { s } = useUiTheme();
   const [draft, setDraft] = useState(value);
   const r = useResource<{ capabilities: Capability[] }>(
     "/api/capabilities/registered",
@@ -315,6 +317,7 @@ export function CapabilityOptions({
   );
 }
 export function Explore({ capability = "" }: { capability?: string }) {
+  const { s } = useUiTheme();
   const { api } = useAuth();
   const [options, setOptions] = useState(() =>
     defaultOptions(capability || "chat"),

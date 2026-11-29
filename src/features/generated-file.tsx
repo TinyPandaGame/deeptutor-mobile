@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { useAuth } from "../lib/auth";
-import { Button, Heading, Page, s } from "../ui";
+import { Button, Heading, Page, useUiTheme } from "../ui";
 import { ExportFile } from "./export";
 import { FormModal, Prose, useAction } from "./common";
 import { Pdf } from "./pdf";
 
 export function GeneratedFile({ url, filename, mime = "application/octet-stream" }: { url: string; filename?: string; mime?: string }) {
+  const { s } = useUiTheme();
   const { api } = useAuth();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");

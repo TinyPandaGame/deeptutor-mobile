@@ -27,6 +27,31 @@ export function connection(input: string, kind: Connection["kind"]): Connection 
     throw Error("公网服务器请使用 HTTPS。HTTP 仅用于你信任的局域网电脑。");
   return { origin: url.origin, kind };
 }
+
+export function scannedConnection(data: string, selectedKind: Connection["kind"]): Connection {
+  const payload = data.trim();
+  const invalidCode = "此二维码不是 DeepTutor 连接码。请扫描服务首页地址的二维码。";
+  if (payload.length > 768) throw Error(invalidCode);
+
+  let address = payload;
+  let kind = selectedKind;
+  if (payload.startsWith("deeptutor://")) {
+    const match = /^deeptutor:\/\/connect\?([^?#]+)$/.exec(payload);
+    if (!match || match[1].split("&").length !== 2) throw Error(invalidCode);
+    const params = new URLSearchParams(match[1]);
+    const codeKind = params.get("kind");
+    const origin = params.get("origin");
+    if ((codeKind !== "computer" && codeKind !== "server") || origin === null)
+      throw Error(invalidCode);
+    kind = codeKind;
+    address = origin;
+  }
+
+  // Check the raw QR value before URL can discard a query marker or normalize a path.
+  if (!/^https?:\/\/[^/?#@\\\s]+\/?$/i.test(address)) throw Error(invalidCode);
+  return connection(address, kind);
+}
+
 export function serviceKey(origin: string) {
   // Lossless encoding avoids hash collisions between services, ports and accounts.
   return Array.from(origin).map(c => c.codePointAt(0)!.toString(16).padStart(6, "0")).join("");

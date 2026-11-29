@@ -1,11 +1,12 @@
 import { useState, type SetStateAction } from "react";
 import { Text, View } from "react-native";
-import { Button, C, Heading, Page, Section, s } from "../ui";
+import { Button, useUiTheme, Heading, Page, Section } from "../ui";
 import { DEFAULT_DISPLAY, FONT_SCALES, learningTextStyle, type LearningDisplay } from "../lib/learning-display";
 import { useLearningDisplay } from "../lib/learning-display-context";
 import { Chips, useAction } from "./common";
 
 export function DisplaySettings() {
+  const { C, s } = useUiTheme();
   const display = useLearningDisplay();
   const [edited, setEdited] = useState<LearningDisplay | null>(null);
   const draft = edited || display.value;

@@ -37,7 +37,7 @@ function host(controller) {
     "react-native": { Platform: { OS: "android" }, Text: "Text", View: "View" },
     "../lib/app-release": { APP_RELEASE: "0.4.1" },
     "../lib/updates": { readableReleaseNotes, RELEASES_URL },
-    "../ui": { Button: "Button", Heading: "Heading", Page: "Page", Section: "Section", C: {}, s: {} },
+    "../ui": { Button: "Button", Heading: "Heading", Page: "Page", Section: "Section", useUiTheme: () => ({ C: {}, s: {} }) },
     "../lib/ota": { ota: controller, useOta: () => controller.snapshot },
     "../lib/update-actions": actions,
   });

@@ -4,7 +4,7 @@
 
 客户端只读取 `TinyPandaGame/deeptutor-mobile` 的 GitHub Releases。DeepTutor 官方更新先经过我们的适配与测试，再形成客户端发行版本；不会直接消费官方仓库、主分支提交或草稿。
 
-0.4.7 提供完整 Android APK，原生基础仍为包含 Expo Clipboard 的 0.4.1。本次没有 0.4.7 OTA 清单，旧版请进入“我的 → 应用更新”下载安装包。iOS 工程仍为 0.3.2。
+0.4.8 提供完整 Android APK。扫码引入相机原生模块，原生版本为 0.4.8、versionCode 8。请进入「我的 → 应用更新」下载安装包。iOS 工程为 0.3.2。
 
 ## 使用方式
 

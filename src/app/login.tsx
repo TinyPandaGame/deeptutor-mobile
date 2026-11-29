@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 import { Redirect } from "expo-router";
 import { useAuth } from "../lib/auth";
-import { Button, C, Field, Icon, Page, s } from "../ui";
+import { Button, useUiTheme, Field, Icon, Page } from "../ui";
 export default function Login() {
+  const { C, s } = useUiTheme();
   const { user, login, config, editConnections } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");

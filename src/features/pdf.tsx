@@ -4,7 +4,7 @@ import { requireNativeViewManager } from "expo-modules-core";
 import { File } from "expo-file-system";
 import { temporaryBytes } from "../lib/temporary-files";
 import { useAuth } from "../lib/auth";
-import { Button, Failure, Heading, Loading, Page, s } from "../ui";
+import { Button, Failure, Heading, Loading, Page, useUiTheme } from "../ui";
 import { FormModal } from "./common";
 type Props = ViewProps & {
   uri: string;
@@ -27,6 +27,7 @@ export function Pdf({
   onPages?: (count: number) => void;
   expandable?: boolean;
 }) {
+  const { s } = useUiTheme();
   const { api } = useAuth();
   const source = JSON.stringify([api?.scope, materialId, path]);
   const [document, setDocument] = useState<{ source: string; uri: string }>();

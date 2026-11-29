@@ -6,7 +6,9 @@ import { useLearningDisplay } from "../lib/learning-display-context";
 import { learningTextStyle } from "../lib/learning-display";
 import { useChatBubble } from "../lib/chat-bubble-context";
 import { chatLongPressScript } from "../lib/chat-long-press";
+import { useUiTheme } from "../ui";
 export function MathProse({ text, streaming = false }: { text: string; streaming?: boolean }) {
+  const { C } = useUiTheme();
   const bubble = useChatBubble();
   const inChat = !!bubble;
   const { value: display } = useLearningDisplay();
@@ -14,8 +16,8 @@ export function MathProse({ text, streaming = false }: { text: string; streaming
   const [height, setHeight] = useState(80);
   const html = useMemo(
     () =>
-      `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src 'nonce-tutor-size'; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${katexStyle}html,body{margin:0;padding:0;background:transparent}body{font:${fontSize}px/${lineHeight}px system-ui;color:#183B39;overflow-wrap:anywhere}.katex{font-size:1.1em}.katex-display{overflow-x:auto;overflow-y:hidden;padding:5px 0}#content{padding-bottom:4px}</style></head><body><div id="content">${mathMarkup(text, streaming)}</div><script nonce="tutor-size">function report(){window.ReactNativeWebView.postMessage(String(document.getElementById('content').getBoundingClientRect().height));}new ResizeObserver(report).observe(document.getElementById('content'));document.fonts.ready.then(report);report();</script></body></html>`,
-    [text, streaming, fontSize, lineHeight],
+      `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src 'nonce-tutor-size'; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${katexStyle}html,body{margin:0;padding:0;background:transparent}body{font:${fontSize}px/${lineHeight}px system-ui;color:${C.ink};overflow-wrap:anywhere}.katex{font-size:1.1em}.katex-display{overflow-x:auto;overflow-y:hidden;padding:5px 0}#content{padding-bottom:4px}</style></head><body><div id="content">${mathMarkup(text, streaming)}</div><script nonce="tutor-size">function report(){window.ReactNativeWebView.postMessage(String(document.getElementById('content').getBoundingClientRect().height));}new ResizeObserver(report).observe(document.getElementById('content'));document.fonts.ready.then(report);report();</script></body></html>`,
+    [text, streaming, fontSize, lineHeight, C.ink],
   );
   return (
     <WebView

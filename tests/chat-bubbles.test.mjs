@@ -18,7 +18,7 @@ const jsx = (type, props) => ({ type, props });
 const flatten = node => Array.isArray(node) ? node.flatMap(flatten) : node && typeof node === 'object' ? [node, ...flatten(node.props?.children)] : [];
 const react = { useState: initial => [initial, () => {}], useRef: value => ({ current: value }) };
 const native = Object.fromEntries(['View','Text','Pressable','Modal','ScrollView'].map(name => [name, name]));
-const ui = { C: {}, s: {}, Button: 'Button', Field: 'Field' };
+const ui = { useUiTheme: () => ({ C: {}, s: {} }), Button: 'Button', Field: 'Field' };
 
 test('chat prose hides inline copy controls and forwards long presses; other modules keep selection', () => {
   let inChat = true;

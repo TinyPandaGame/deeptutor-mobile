@@ -10,6 +10,10 @@ Publication checks now include `source-check.mjs --history`: all reachable commi
 
 Updates use this client's GitHub Releases without learning credentials. The repository contains only the public verification certificate; the private signing key stays outside source and releases. The loopback adapter forwards signed manifest bytes, while Expo verifies the signature, resource hashes and runtime. Embedded-update and startup fallback protections remain enabled. Android verification used a local distribution fixture; public GitHub OTA and iOS OTA runtime are not yet accepted. See [updates.md](updates.md).
 
+## Android QR pairing in 0.4.8
+
+The Android connection screen requests camera access when the user chooses to scan. A service QR code fills in the address for review before connection. Google ML Kit processes camera frames and scan results on the device. Google documents that the SDK can contact its servers for updates and send usage and diagnostic metrics, including app and device information. The separate desktop QR page generates codes locally in the browser. [ML Kit privacy terms](https://developers.google.com/ml-kit/terms) · [Android SDK data disclosure](https://developers.google.com/ml-kit/android-data-disclosure).
+
 ## Optional personal model extension
 
 `server/mobile_models` is client-owned Apache-2.0 code for DeepTutor 1.7.1. It uses the authenticated account's secrets directory, returns an explicit redacted field allowlist and requires a new key when changing the provider or API address. Shared settings remain administrator-only. Server administrators can access stored keys; use a server you trust. Only synthetic credentials are included in tests.

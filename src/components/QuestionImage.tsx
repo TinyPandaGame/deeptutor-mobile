@@ -4,7 +4,7 @@ import { Alert, Image, Pressable, Text, View } from "react-native";
 import * as Sharing from "expo-sharing";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FormModal } from "../features/common";
-import { Button, C, Heading, s } from "../ui";
+import { Button, useUiTheme, Heading } from "../ui";
 import { copyImage } from "../lib/native-clipboard";
 import { assertLocalImage, imageDataUri } from "../lib/copy-content";
 import { useContentAction } from "../lib/use-content-action";
@@ -12,6 +12,7 @@ import { temporaryBytes } from "../lib/temporary-files";
 import { useChatBubble } from "../lib/chat-bubble-context";
 
 export function QuestionImage({ uri, onError }: { uri: string; onError?: () => void }) {
+  const { C, s } = useUiTheme();
   const bubble = useChatBubble();
   const conversation = useConversationCache();
   const action = useContentAction(uri);

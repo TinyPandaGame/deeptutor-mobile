@@ -35,7 +35,10 @@ function host({ initial, picked, result, recognize, pickError } = {}) {
     '../../lib/resources': {}, '../../features/common': {}, '../../lib/learning-records': {},
     '../../lib/question-images': { copyQuestionImages: async (_, images, id) => { copies.push(images); return images.map((v, i) => ({ ...v, id: `${id}_photo_${i}` })); } },
     '../../lib/question-entry': { saveQuestionEntry },
-    '../../ui': Object.fromEntries(['Button','Failure','Field','Heading','Icon','Loading','Page','Section'].map(v => [v, v]).concat([['C', {}], ['s', {}]])),
+    '../../ui': {
+      ...Object.fromEntries(['Button','Failure','Field','Heading','Icon','Loading','Page','Section'].map(v => [v, v])),
+      useUiTheme: () => ({ C: {}, s: {} }),
+    },
   };
   const code = ts.transpileModule(readFileSync(new URL('../src/app/question/[id].tsx', import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },

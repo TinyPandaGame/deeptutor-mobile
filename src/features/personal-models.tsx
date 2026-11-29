@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth';
 import { useResource } from '../lib/resources';
 import { type ProviderChoice, type ModelOptions } from '../lib/models';
 import { DiscoveryStatus, ModelChoices, useModelDiscovery } from './model-discovery';
-import { Button, C, Field, Heading, Page, Row, Section, s } from '../ui';
+import { Button, useUiTheme, Field, Heading, Page, Row, Section } from '../ui';
 import { Chips, FormModal, ResourceState, SmallAction, useAction } from './common';
 
 type PersonalProfile = { id: string; name: string; binding: string; base_url: string; api_format: string; has_key: boolean; models: { id: string; model: string; name: string }[] };
@@ -12,6 +12,7 @@ type PersonalSettings = { profiles: PersonalProfile[]; providers: ProviderChoice
 const providerName = (v: ProviderChoice) => v.label.replace('Custom (OpenAI API)', '自定义 OpenAI 接口').replace('Custom (Anthropic API)', '自定义 Anthropic 接口');
 
 function PersonalEditor({ profile, choices, onClose, onSaved }: { profile?: PersonalProfile; choices: ProviderChoice[]; onClose: () => void; onSaved: () => Promise<void> }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const first = choices.find(v => v.value === 'deepseek') || choices[0];
   const [binding, setBinding] = useState(profile?.binding || first?.value || 'custom');
@@ -69,6 +70,7 @@ function PersonalEditor({ profile, choices, onClose, onSaved }: { profile?: Pers
 }
 
 export function PersonalModels() {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const settings = useResource<PersonalSettings>('/api/mobile/models');
   const available = useResource<ModelOptions>('/api/settings/llm-options');

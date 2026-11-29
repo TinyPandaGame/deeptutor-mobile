@@ -13,7 +13,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import {
   Button,
-  C,
+  useUiTheme,
   Empty,
   Failure,
   Field,
@@ -22,7 +22,6 @@ import {
   type IconName,
   Loading,
   Page,
-  s,
 } from "../ui";
 import { useAuth } from "../lib/auth";
 import { TutorClient } from "../lib/client";
@@ -61,6 +60,7 @@ export function Chips({
   value: string;
   onChange: (v: string) => void;
 }) {
+  const { C } = useUiTheme();
   return (
     <View
       style={{
@@ -108,6 +108,7 @@ export function PresetField({ label, value, presets, onChange, multiline = true 
   onChange: (value: string) => void;
   multiline?: boolean;
 }) {
+  const { s } = useUiTheme();
   const [custom, setCustom] = useState(() => !!value && selectedPreset(value, presets) === null);
   return <View style={[s.card, { padding: 16, gap: 8 }]}>
     <Text style={s.label}>{label}</Text>
@@ -212,6 +213,7 @@ export function Editor({
   onClose: () => void;
   beforeFields?: (values: Record<string, string>, update: (values: Record<string, string>) => void) => React.ReactNode;
 }) {
+  const { C, s } = useUiTheme();
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       fields.map((f) => [f.key, f.value ?? f.options?.[0]?.value ?? ""]),
@@ -303,6 +305,7 @@ export function SmallAction({
 // Markdown stays native Text: headings, lists, code and quotations keep selection.
 // HTML is never evaluated here and server content cannot navigate the app.
 export function Prose({ text, streaming = false }: { text: unknown; streaming?: boolean }) {
+  const { C, s } = useUiTheme();
   const { value: display } = useLearningDisplay();
   const bubble = useChatBubble();
   if (typeof text !== "string" || !text.trim()) return null;
@@ -328,6 +331,7 @@ export function Refresh({ onPress }: { onPress: () => void }) {
   return <SmallAction title="刷新" icon="refresh-outline" onPress={onPress} />;
 }
 export function AccountNote() {
+  const { s } = useUiTheme();
   const { user } = useAuth();
   return <Text style={s.muted}>保存到 {user?.username} 的学习空间</Text>;
 }

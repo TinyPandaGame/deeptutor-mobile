@@ -40,7 +40,7 @@ import { ChatBubbleContext } from "../../lib/chat-bubble-context";
 import { judgeVerdict, questionOptions, questionSubmission, recordedMasteryMistakes, saveJudgedMistake, studyQuestions, type StudyQuestion } from "../../lib/chat-study";
 import { judgeQuizAnswer, type JudgeSocket } from "../../lib/quiz-judge";
 import { Photo, photoDraft, questionDraft, chatDraft } from "../../lib/drafts";
-import { Button, C, Empty, Field, Heading, Icon, Page, s } from "../../ui";
+import { Button, useUiTheme, Empty, Field, Heading, Icon, Page } from "../../ui";
 
 import {
   CapabilityOptions,
@@ -105,6 +105,7 @@ export default function ChatRoute() {
   return <Chat key={`${api?.scope}:${id}`} id={id} questionId={questionId} />;
 }
 function Chat({ id, questionId }: { id: string; questionId?: string }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const keyboardVisible = useKeyboardState(state => state.isVisible);
   const [threadsOpen, setThreadsOpen] = useState(false);

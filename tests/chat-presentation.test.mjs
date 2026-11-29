@@ -25,6 +25,7 @@ function host(overrides = {}) {
   const dependencies = {
     react: {
       useRef() { const i = cursor++; return slots[i] ??= { current: input }; },
+      useMemo: factory => factory(),
       useState(initial) {
         const i = cursor++;
         if (!(i in slots)) slots[i] = initial;
@@ -46,7 +47,7 @@ function host(overrides = {}) {
         return { remove() { if (back === callback) back = undefined; } };
       } },
     },
-    "../ui": { C: {}, s: {}, Icon: "Icon" },
+    "../ui": { useUiTheme: () => ({ C: {}, s: {} }), Icon: "Icon" },
   };
   const { outputText } = ts.transpileModule(readFileSync(new URL("../src/components/ChatComposer.tsx", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },

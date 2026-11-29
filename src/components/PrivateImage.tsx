@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { useAuth } from "../lib/auth";
 import { temporaryBytes } from "../lib/temporary-files";
-import { Button, s } from "../ui";
+import { Button, useUiTheme } from "../ui";
 import { QuestionImage } from "./QuestionImage";
 export function PrivateImage({ path }: { path: string }) {
+  const { s } = useUiTheme();
   const { api } = useAuth();
   const conversation = useConversationCache();
   const [attempt, setAttempt] = useState(0);

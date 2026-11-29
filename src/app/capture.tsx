@@ -4,8 +4,9 @@ import { Alert, Image, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { Photo, photoDraft } from "../lib/drafts";
-import { Button, Empty, Heading, Page, s } from "../ui";
+import { Button, Empty, Heading, Page, useUiTheme } from "../ui";
 export default function Capture() {
+  const { s } = useUiTheme();
   const { api } = useAuth();
   const [photo, setPhoto] = useState<Photo>();
   const [busy, setBusy] = useState(false);

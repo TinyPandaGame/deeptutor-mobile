@@ -6,7 +6,7 @@ import {
   readingHintExcerpts, requestReadingQuizHelp, startReadingQuiz, submitReadingQuizAnswer,
   type ReadingQuizHelp, type ReadingQuizQuestion,
 } from "../lib/reading-quiz";
-import { Button, C, Empty, Heading, Icon, Page, Section, s } from "../ui";
+import { Button, useUiTheme, Empty, Heading, Icon, Page, Section } from "../ui";
 import { FormModal, Prose } from "./common";
 
 type Graded = { selected: number; correct: boolean };
@@ -18,6 +18,7 @@ function newRequestId() {
 export function ReadingQuiz({ materialId, locator, unitText, guidance }: {
   materialId: string; locator: number; unitText: string; guidance: boolean;
 }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const [questions, setQuestions] = useState<ReadingQuizQuestion[]>([]);
   const [choices, setChoices] = useState<Record<string, number>>({});

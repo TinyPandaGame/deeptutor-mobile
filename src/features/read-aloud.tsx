@@ -6,7 +6,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useAuth } from '../lib/auth';
 import { temporaryBytes } from '../lib/temporary-files';
 import { SPEECH_RATES, SpeechRequest, speechPassage, speechRate, speechRateKey } from '../lib/speech';
-import { Button, C, Field, Heading, Page, s } from '../ui';
+import { Button, useUiTheme, Field, Heading, Page } from '../ui';
 import { Chips, FormModal, SmallAction } from './common';
 
 export function ReadAloud({ text, conversation, disabled = false }: { text: string; conversation: string; disabled?: boolean }) {
@@ -20,6 +20,7 @@ export function ReadAloud({ text, conversation, disabled = false }: { text: stri
 }
 
 function SpeechDialog({ text, conversation, onClose }: { text: string; conversation: string; onClose: () => void }) {
+  const { C, s } = useUiTheme();
   const { api } = useAuth();
   const request = useMemo(() => api ? new SpeechRequest(api) : null, [api]);
   const [range, setRange] = useState({ start: 0, end: 0 });

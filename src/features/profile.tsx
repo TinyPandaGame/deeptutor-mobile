@@ -2,13 +2,14 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import { useAuth } from "../lib/auth";
 import { useResource } from "../lib/resources";
-import { Button, C, Field, Heading, Page, Section, s } from "../ui";
+import { Button, useUiTheme, Field, Heading, Page, Section } from "../ui";
 import { Editor, ResourceState, useAction } from "./common";
 import { explanationPresets, gradePresets, readingPresets } from "../lib/study-presets";
 
 export type ProfileInfo = { id: string; username: string; role: string; can_change_password?: boolean; must_change_password?: boolean };
 type LearnerProfile = { age?: number; grade_level?: string; curriculum?: string; language?: string; reading_level?: string; explanation_style?: string };
 export function Profile() {
+  const { C, s } = useUiTheme();
   const { api, changePassword } = useAuth();
   const profile = useResource<ProfileInfo>(api?.mode === "account" ? "/api/auth/profile" : null);
   const learner = useResource<{ learner_profile: LearnerProfile | null }>(api?.mode === "account" && profile.data?.role === "user" ? "/api/auth/profile/learner-profile" : null);
