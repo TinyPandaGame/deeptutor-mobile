@@ -1,11 +1,15 @@
 import { Redirect, Tabs } from "expo-router";
+import { Platform } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../lib/auth";
 import { useUiTheme, Icon } from "../../ui";
 export default function TabLayout() {
   const { C, comic } = useUiTheme();
+  const { bottom } = useSafeAreaInsets();
   if (!useAuth().user) return <Redirect href="/login" />;
   return (
     <Tabs
+      safeAreaInsets={Platform.OS === "android" ? { bottom: bottom + 8 } : undefined}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: C.teal,
