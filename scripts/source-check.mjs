@@ -1,12 +1,23 @@
 import { readdirSync, readFileSync, lstatSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
+// Match the reviewed launcher graphics byte for byte. Keep historical digests
+// here when replacing an icon so that history checks still cover earlier versions.
+const publicIcons = new Map([
+  ['assets/app-icon.png', ['1ec0d39696bdd13bb1c8a581f187bcf8232eb87f453c2cd584748dbd9c16e660']],
+  ['assets/adaptive-icon-foreground.png', ['0e78271500b8f5a2399f207a0960327952bbd8ee93e419dc4abf35fc21de6f5f']],
+  ['assets/adaptive-icon-monochrome.png', ['750ad32f498eb06734947d4de39f07863a36a1cce2b34454101f299ce8689876']],
+]);
 export const roots = ['src', 'plugins', 'scripts', 'tests', 'docs', 'fixtures', '.github', 'modules', 'server'];
-export const files = ['AGENTS.md', 'README.md', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'package.json', 'package-lock.json', 'app.config.js', 'fingerprint.config.js', 'tsconfig.json', 'tsconfig.tests.json', 'eslint.config.js', '.gitignore', '.env.example'];
+export const files = ['AGENTS.md', 'README.md', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'package.json', 'package-lock.json', 'app.config.js', 'fingerprint.config.js', 'tsconfig.json', 'tsconfig.tests.json', 'eslint.config.js', '.gitignore', '.env.example', ...publicIcons.keys()];
 export function publicFiles() {
   const found = files.filter(f => { try { return lstatSync(path.join(root, f)).isFile(); } catch { return false; } });
+  for (const file of publicIcons.keys()) {
+    if (!found.includes(file)) throw Error(`Missing or unsafe launcher icon: ${file}`);
+  }
   const visit = dir => { for (const entry of readdirSync(path.join(root, dir), { withFileTypes: true })) {
     const relative = `${dir}/${entry.name}`;
     if (entry.isDirectory() && ['__pycache__', 'build', '.gradle'].includes(entry.name)) continue;
@@ -37,10 +48,16 @@ export function assertPublicText(file, text) {
   if (!noticeFiles.has(file) && [...text.matchAll(emailPattern)].some(match => !publicEmail(match[0])))
     throw Error(`Non-example contact address: ${file}`);
 }
-for (const file of publicFiles()) assertPublicText(file, readFileSync(path.join(root, file), 'utf8'));
+function assertPublicFile(file, bytes) {
+  const approvedDigests = publicIcons.get(file);
+  if (!approvedDigests) return assertPublicText(file, bytes.toString('utf8'));
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  if (!approvedDigests.includes(digest)) throw Error(`Unexpected launcher icon content: ${file}`);
+}
+for (const file of publicFiles()) assertPublicFile(file, readFileSync(path.join(root, file)));
 export function auditHistory() {
   // Collected dependency notices can exceed Node's default 1 MiB output limit.
-  const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+  const git = (args, encoding = 'utf8') => execFileSync('git', args, { cwd: root, encoding, maxBuffer: 32 * 1024 * 1024 });
   if (path.resolve(git(['rev-parse', '--show-toplevel']).trim()) !== path.resolve(root)) throw Error('Run history checks in this repository.');
   if (git(['rev-parse', '--is-shallow-repository']).trim() === 'true') throw Error('History scan requires a full clone (git fetch --unshallow).');
   const commits = git(['rev-list', '--all']).trim().split('\n').filter(Boolean);
@@ -55,12 +72,12 @@ export function auditHistory() {
       if (type !== 'blob' || !['100644', '100755'].includes(mode)) throw Error(`Unsupported history entry: ${file}`);
       if (!files.includes(file) && !roots.some(dir => file.startsWith(dir + '/'))) throw Error(`Unlisted history file: ${file}`);
       const key = `${sha}:${file}`;
-      if (!seen.has(key)) { assertPublicText(file, git(['cat-file', 'blob', sha])); seen.add(key); }
+      if (!seen.has(key)) { assertPublicFile(file, git(['cat-file', 'blob', sha], 'buffer')); seen.add(key); }
     }
   }
   return { commits: commits.length, entries: seen.size };
 }
 if (process.argv[1]?.endsWith('source-check.mjs')) {
-  console.log(`Source privacy check: ${publicFiles().length} allowlisted text files passed.`);
+  console.log(`Source privacy check: ${publicFiles().length} allowlisted files passed.`);
   if (process.argv.includes('--history')) console.log('History privacy check:', auditHistory());
 }

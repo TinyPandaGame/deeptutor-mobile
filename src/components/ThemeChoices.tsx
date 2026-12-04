@@ -8,11 +8,11 @@ const choices = [
   { name: "comic", title: "墨线漫画", detail: "暖色纸底与弹性反馈" },
 ] satisfies { name: UiThemeName; title: string; detail: string }[];
 
-export function ThemeChoices() {
+export function ThemeChoices({ singleColumn = false }: { singleColumn?: boolean } = {}) {
   const { C, s } = useUiTheme();
   const { name, saveError, select } = useUiThemeSettings();
   const { width, fontScale } = useWindowDimensions();
-  const sideBySide = width >= 660 && fontScale <= 1.35;
+  const sideBySide = !singleColumn && width >= 660 && fontScale <= 1.35;
 
   return <View>
     <Section title="外观主题" />
@@ -24,7 +24,7 @@ export function ThemeChoices() {
           key={choice.name}
           accessibilityRole="radio"
           accessibilityLabel={`${choice.title}，${choice.detail}`}
-          accessibilityState={{ checked }}
+          aria-checked={checked}
           onPress={() => { if (!checked || saveError) select(choice.name); }}
           style={({ pressed }) => [
             s.row,

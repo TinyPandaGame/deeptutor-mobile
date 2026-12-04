@@ -7,7 +7,7 @@
 - `X` 保持不变；产品大版本另行决定。
 - 官方新增提交、检查到更新、重新构建同一版本，不自动增加客户端版本。仍先适配、测试，再发布到本客户端仓库。
 
-当前版本为 `0.4.8`，以官方 `1.7.4` 为适配目标。Android 扫码引入相机原生模块，原生版本为 `0.4.8`，Android versionCode 为 8，升级需要完整安装包。旧版接口的兼容范围见[兼容说明](compatibility.md)。公开 Android 安装包为 `0.4.8`，iOS 工程为 `0.3.2`。
+当前客户端版本为 `0.4.9`，以官方 `1.7.4` 为适配目标。Android 桌面图标随完整安装包更新，原生版本为 `0.4.9`，Android versionCode 为 9。公开发行内容见 [0.4.9 说明](releases/0.4.9.md)。公开 iOS 工程为 `0.3.2`。旧版接口的兼容范围见[兼容说明](compatibility.md)。
 
 普通补丁用 `node scripts/bump-version.mjs fix`。补丁同时跟进已验证的上游时，用 `node scripts/bump-version.mjs fix X.Y.Z`，其中 `X.Y.Z` 填上游版本。适配较大的上游功能更新时，用 `node scripts/bump-version.mjs upstream X.Y.Z`。命令同步 package 与 lockfile，`package.json` 的 `deeptutorCompatibility` 单独记录适配的官方版本。
 

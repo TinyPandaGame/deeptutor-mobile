@@ -5,7 +5,7 @@ import { useAuth } from "../lib/auth";
 import { temporaryBytes } from "../lib/temporary-files";
 import { Button, useUiTheme } from "../ui";
 import { QuestionImage } from "./QuestionImage";
-export function PrivateImage({ path }: { path: string }) {
+export function PrivateImage({ path, format = "jpg" }: { path: string; format?: "jpg" | "png" }) {
   const { s } = useUiTheme();
   const { api } = useAuth();
   const conversation = useConversationCache();
@@ -32,7 +32,7 @@ export function PrivateImage({ path }: { path: string }) {
           if (alive && !api.isClosed)
             setStored({
               key,
-              uri: temporaryBytes(api, bytes, "attachment.jpg", conversation),
+              uri: temporaryBytes(api, bytes, `attachment.${format}`, conversation),
             });
         })
         .catch(() => {
@@ -43,7 +43,7 @@ export function PrivateImage({ path }: { path: string }) {
       alive = false;
       controller.abort();
     };
-  }, [api, path, key, attempt, conversation]);
+  }, [api, path, format, key, attempt, conversation]);
   if (error) return <View style={{ gap: 8, paddingVertical: 12 }}>
     <Text style={s.muted}>{error}</Text>
     <Button title="重新加载照片" secondary onPress={() => { setFailure(null); setStored(null); setAttempt(v => v + 1); }} />

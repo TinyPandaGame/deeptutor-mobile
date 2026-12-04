@@ -16,6 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   KeyboardAwareScrollView,
   type KeyboardAwareScrollViewProps,
+  type KeyboardAwareScrollViewRef,
 } from "react-native-keyboard-controller";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
@@ -50,6 +51,7 @@ export function Button({
   busy = false,
   compact = false,
   danger = false,
+  expanded,
 }: {
   title: string;
   onPress: () => void;
@@ -59,6 +61,7 @@ export function Button({
   busy?: boolean;
   compact?: boolean;
   danger?: boolean;
+  expanded?: boolean;
 }) {
   const { C, s, comic, reduceMotion } = useUiTheme();
   const foreground = danger ? C.danger : secondary ? C.teal : C.white;
@@ -93,6 +96,7 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled: disabled || busy, busy }}
+      aria-expanded={expanded}
       disabled={disabled || busy}
       onPress={activate}
       onPressIn={animate ? () => Animated.timing(squash, { ...animationOptions, toValue: 1, duration: 85 }).start() : undefined}
@@ -128,7 +132,7 @@ export function Button({
 }
 // Follow the focused caret, including multiline edits and switching fields while
 // the keyboard is already open. The offset is breathing room, not keyboard height.
-export function FormScrollView(props: KeyboardAwareScrollViewProps) {
+export function FormScrollView(props: KeyboardAwareScrollViewProps & { ref?: React.Ref<KeyboardAwareScrollViewRef> }) {
   return (
     <KeyboardAwareScrollView
       bottomOffset={20}

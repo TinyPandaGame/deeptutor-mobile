@@ -36,11 +36,12 @@ import { PrivateImage } from "../../components/PrivateImage";
 import { QuestionImage } from "../../components/QuestionImage";
 import { ChatComposer } from "../../components/ChatComposer";
 import { MessageActions } from "../../components/MessageActions";
+import { SideDrawer } from "../../components/SideDrawer";
 import { ChatBubbleContext } from "../../lib/chat-bubble-context";
 import { judgeVerdict, questionOptions, questionSubmission, recordedMasteryMistakes, saveJudgedMistake, studyQuestions, type StudyQuestion } from "../../lib/chat-study";
 import { judgeQuizAnswer, type JudgeSocket } from "../../lib/quiz-judge";
 import { Photo, photoDraft, questionDraft, chatDraft } from "../../lib/drafts";
-import { Button, useUiTheme, Empty, Field, Heading, Icon, Page } from "../../ui";
+import { Button, useUiTheme, Empty, Field, Heading, Icon, Page, Row } from "../../ui";
 
 import {
   CapabilityOptions,
@@ -49,12 +50,13 @@ import {
   personaLabels,
 } from "../../features/capabilities";
 import { Content, QuestionCard, Data, object, array, string } from "../../features/content";
+import { ChatReply } from "../../features/chat-reply";
 import {
-  dialogueParts,
   conversationTitle,
   compactConversationTitle,
   visibleMessage,
   cancelledTurn,
+  withStreamOffset,
 } from "../../lib/conversation";
 import { Chips, Editor, FormModal, Prose, SmallAction, ask } from "../../features/common";
 import { useConversationDelete } from "../../features/conversation-delete";
@@ -73,21 +75,6 @@ type Message = {
   attachments?: ChatAttachment[];
   parent_message_id?: number | null;
 };
-
-function displayBody(message: Message) {
-  const result = [...(message.events || [])]
-    .reverse()
-    .find((e) => e.type === "result");
-  const meta = object(result?.metadata);
-  const code = string(object(meta.code).content);
-  // A visualization result streams its source as a code fence. Its artifact
-  // below is the actual result; avoid displaying that source a second time.
-  return code &&
-    message.content.trim().startsWith("```") &&
-    message.content.includes(code)
-    ? ""
-    : message.content;
-}
 
 const NativeSocket = WebSocket as unknown as {
   new (
@@ -557,9 +544,10 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
           if (cancellation.current.requested) stopTurn();
         }
         if (!["content", "thinking"].includes(event.type)) {
-          eventTrace = [...eventTrace, event];
+          const nextTrace = [...eventTrace, withStreamOffset(event, response)];
+          eventTrace = nextTrace;
           setMessages((v) =>
-            v.map((m) => (m.id === reply ? { ...m, events: eventTrace } : m)),
+            v.map((m) => (m.id === reply ? { ...m, events: nextTrace } : m)),
           );
         }
         const meta = object(event.metadata);
@@ -594,10 +582,11 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
         )
           setTitle(event.metadata.title);
         if (event.type === "content" || event.type === "result") {
-          response = streamText(event, response);
+          const nextResponse = streamText(event, response);
+          response = nextResponse;
           setStatus("正在讲解…");
           setMessages((v) =>
-            v.map((m) => (m.id === reply ? { ...m, content: response } : m)),
+            v.map((m) => (m.id === reply ? { ...m, content: nextResponse } : m)),
           );
         }
         if (event.type === "tool_call") setStatus("正在查找资料和整理思路…");
@@ -892,7 +881,10 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
               <Pressable
                 accessibilityLabel="对话菜单"
                 accessibilityRole="button"
-                style={s.iconButton}
+                aria-expanded={menuOpen}
+                style={({ pressed }) => [
+                  s.iconButton, { width: 48, height: 48 }, pressed && { backgroundColor: C.pale },
+                ]}
                 disabled={!!deletion.deleting}
                 onPress={() => { Keyboard.dismiss(); setMenuOpen(true); }}
               >
@@ -935,8 +927,8 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
             />
           )}
           {visibleBranch(messages, branches)
-            .filter((m, i) =>
-              visibleMessage(m, busy && i === messages.length - 1),
+            .filter((m) =>
+              visibleMessage(m, busy && m.id === messages.at(-1)?.id),
             )
             .map((m, i) => (
               <ChatBubbleContext.Provider key={m.id || String(i)} value={text => openMessage(m, text)}>
@@ -980,112 +972,27 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
                       ) : null,
                     )}
                 {m.attachments?.filter(a => a.url && (m.role === "assistant" || !isImageAttachment(a))).map((a, index) => <GeneratedFile key={index} url={a.url!} filename={a.filename} mime={a.mime_type} />)}
-                {m.role === "user" ? (
-                  <Prose text={m.content} />
-                ) : (
-                  dialogueParts(
-                    displayBody(m) || (busy ? "正在思考…" : ""),
-                    m.events,
-                  ).map((part, index) => (
-                    <View
-                      key={index}
-                      style={
-                        part.role === "user"
-                          ? {
-                              backgroundColor: C.pale,
-                              padding: 12,
-                              borderRadius: 12,
-                              marginVertical: 10,
-                            }
-                          : undefined
-                      }
-                    >
-                      {part.role === "user" ? (
-                        <Text style={s.label}>我的回答</Text>
-                      ) : null}
-                      <Prose text={part.text} streaming={busy && i === messages.length - 1} />
-                    </View>
-                  ))
-                )}
-                {(m.events || [])
-                  .filter(
-                    (e) => e.type === "tool_result" || e.type === "result",
-                  )
-                  .map((e, index) => {
-                    const meta = object(e.metadata);
-                    const tool = object(meta.tool_metadata);
-                    const mastery =
-                      tool.mastery_question || meta.mastery_question;
-                    const grade = object(
-                      tool.mastery_grade || meta.mastery_grade,
-                    );
-                    const payload =
-                      mastery ||
-                      tool.visualization ||
-                      meta.visualization ||
-                      tool.result ||
-                      meta.result ||
-                      meta.data ||
-                      (e.type === "result"
-                        ? { ...meta, response: undefined }
-                        : undefined);
-                    return (
-                      <View key={index}>
-                        {payload ? (
-                          <Content
-                            value={payload}
-                            onAnswer={
-                              mastery
-                                ? async (q, answer) => {
-                                    if (sending.current)
-                                      throw new Error("请等待当前讲解完成。");
-                                    await send(answer, {
-                                      mastery_answer: {
-                                        question_id: string(q.question_id),
-                                        text: answer,
-                                      },
-                                    });
-                                  }
-                                : async (q, answer) => {
-                                    if (sending.current)
-                                      throw new Error("请等待当前讲解完成。");
-                                    await send(
-                                      `我的答案是：${answer}。请帮我检查思路并讲解。`,
-                                      {
-                                        capability: "deep_question",
-                                        config: {},
-                                        followup_question_context: q,
-                                      },
-                                    );
-                                  }
-                            }
-                          />
-                        ) : null}
-                        {Object.keys(grade).length ? (
-                          <View style={s.notice}>
-                            <Text style={s.h2}>
-                              {grade.is_correct === true
-                                ? "理解正确"
-                                : grade.is_correct === false
-                                  ? "再想一想"
-                                  : "需要进一步说明"}
-                            </Text>
-                            <Prose text={grade.feedback || grade.explanation} />
-                          </View>
-                        ) : null}
-                        {traceOpen ? (
-                          <>
-                            <Text style={s.muted}>
-                              {e.type === "tool_result"
-                                ? "处理结果"
-                                : "学习成果"}
-                            </Text>
-                            <Prose text={e.content} />
-                          </>
-                        ) : null}
-                      </View>
-                    );
-                  })}
+                <ChatReply
+                  role={m.role}
+                  content={m.content}
+                  events={m.events}
+                  streaming={busy && m.id === messages.at(-1)?.id}
+                  traceOpen={traceOpen}
+                  onAnswer={async (question, answer, mastery) => {
+                    if (sending.current) throw new Error("请等待当前讲解完成。");
+                    if (mastery) {
+                      await send(answer, {
+                        mastery_answer: { question_id: string(question.question_id), text: answer },
+                      });
+                    } else {
+                      await send(`我的答案是：${answer}。请帮我检查思路并讲解。`, {
+                        capability: "deep_question",
+                        config: {},
+                        followup_question_context: question,
+                      });
+                    }
+                  }}
+                />
               </Pressable>
               </ChatBubbleContext.Provider>
             ))}
@@ -1286,19 +1193,25 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
               void api?.json(`/api/sessions/${encodeURIComponent(sessionId)}/branch-selection`, { selected_branches: next }, 'PUT').then(() => { setBranches(next); setMessageMenu(null); }).catch(e => Alert.alert('未能切换', e.message)); }} />
         </View> : null}
       </MessageActions> : null}
-      {menuOpen ? <FormModal onClose={() => setMenuOpen(false)}><Page>
-        <Heading title="对话操作" right={<Button title="关闭" compact secondary onPress={() => setMenuOpen(false)} />} />
-        <View style={{ gap: 12 }}>
-          {sessionId ? <Button title="查看或修改标题" icon="create-outline" secondary onPress={() => { setMenuOpen(false); setRenameText(title); setRename(true); }} /> : null}
-          <Button title="学习方式" icon="options-outline" secondary onPress={() => { setMenuOpen(false); setOptionsOpen(true); }} />
-          <Button title={traceOpen ? "收起学习过程" : "查看学习过程"} icon="list-outline" secondary onPress={() => { setMenuOpen(false); setTraceOpen(v => !v); }} />
-          <Button title="恢复进度" icon="refresh-outline" secondary onPress={() => { setMenuOpen(false); void restoreProgress(); }} />
+      <SideDrawer visible={menuOpen} title="对话操作" onClose={() => setMenuOpen(false)}>
+        {dismiss => <>
+          <Text accessibilityRole="header" style={[s.label, { marginBottom: 8 }]}>讲解</Text>
+          <Row title="学习方式" icon="options-outline" onPress={() => dismiss(() => setOptionsOpen(true))} />
+          <Row title={traceOpen ? "收起学习过程" : "查看学习过程"} icon="list-outline"
+            onPress={() => dismiss(() => setTraceOpen(value => !value))} />
           {sessionId ? <>
-            <Button title="查看单独追问" icon="chatbubbles-outline" secondary onPress={() => { setMenuOpen(false); setThreadsOpen(true); }} />
-            <Button title="删除对话" icon="trash-outline" secondary danger onPress={() => { setMenuOpen(false); deletion.confirm(sessionId, title); }} />
+            <Row title="恢复进度" icon="refresh-outline" onPress={() => dismiss(() => { void restoreProgress(); })} />
+            <Text accessibilityRole="header" style={[s.label, { marginTop: 14, marginBottom: 8 }]}>这条对话</Text>
+            <Row title="修改对话标题" icon="create-outline"
+              onPress={() => dismiss(() => { setRenameText(title); setRename(true); })} />
+            <Row title="查看单独追问" icon="chatbubbles-outline" onPress={() => dismiss(() => setThreadsOpen(true))} />
+            <View style={{ marginTop: 6 }}>
+              <Button title="删除对话" icon="trash-outline" danger
+                onPress={() => dismiss(() => deletion.confirm(sessionId, title))} />
+            </View>
           </> : null}
-        </View>
-      </Page></FormModal> : null}
+        </>}
+      </SideDrawer>
       {threadsOpen ? <ChatThreads sessionId={sessionId} onClose={() => setThreadsOpen(false)} /> : null}
       {sourceOpen && source ? <ThreadSourceEditor sessionId={sessionId} source={source} onClose={() => setSourceOpen(false)} onSave={value => setContext(c => ({ ...c, selection_tutor_context: value }))} /> : null}
       {editingMessage ? <Editor title="修改后再问" fields={[{ key: "content", label: "问题内容", multiline: true, required: true, value: editingMessage.content }]} onClose={() => setEditingMessage(null)} beforeFields={() => <Text style={s.muted}>会保留原来的对话版本，并使用当前选择的模型重新回答。原附件也会保留。</Text>} onSave={async values => {

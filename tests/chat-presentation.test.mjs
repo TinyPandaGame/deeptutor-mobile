@@ -7,8 +7,9 @@ import { compactConversationTitle, conversationTitle } from "../src/lib/conversa
 
 // Run the real component and its callbacks with a minimal native host. This
 // checks interaction logic, not device layout, keyboard animation or gestures.
-function host(overrides = {}) {
+function host(overrides = {}, window = {}) {
   const slots = [], effects = [], calls = [];
+  const dimensions = { width: 390, height: 844, fontScale: 1, ...window };
   let cursor = 0, nodes = [], back;
   const input = { focus: () => calls.push("focus"), blur: () => calls.push("blur") };
   const props = {
@@ -41,13 +42,16 @@ function host(overrides = {}) {
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "react-native": {
       View: "View", Text: "Text", TextInput: "TextInput", Pressable: "Pressable", ScrollView: "ScrollView",
+      useWindowDimensions: () => dimensions,
       StyleSheet: { create: value => value }, Keyboard: { dismiss: () => calls.push("dismiss") },
       BackHandler: { addEventListener(name, callback) {
         assert.equal(name, "hardwareBackPress"); back = callback;
         return { remove() { if (back === callback) back = undefined; } };
       } },
     },
-    "../ui": { useUiTheme: () => ({ C: {}, s: {} }), Icon: "Icon" },
+    "../ui": { useUiTheme: () => ({
+      C: { muted: "muted", teal: "accent", white: "surface", focus: "focus" }, comic: false,
+    }), Icon: "Icon" },
   };
   const { outputText } = ts.transpileModule(readFileSync(new URL("../src/components/ChatComposer.tsx", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
@@ -68,8 +72,21 @@ function host(overrides = {}) {
       Object.assign(props, changes); cursor = 0;
       nodes = flatten(module.exports.ChatComposer(props)); return ui;
     },
+    layout(width) {
+      nodes.find(node => typeof node.props?.onLayout === "function").props.onLayout({ nativeEvent: { layout: { width } } });
+      return ui.render();
+    },
     button(label) { return nodes.find(n => n.type === "Pressable" && n.props.accessibilityLabel === label); },
     field() { return nodes.find(n => n.type === "TextInput").props; },
+    panel() { return nodes.find(n => n.type === "ScrollView"); },
+    slot(label) {
+      const button = ui.button(label);
+      return nodes.find(n => n.type === "View" && n.props.children === button);
+    },
+    bar() {
+      const field = nodes.find(n => n.type === "TextInput");
+      return nodes.find(n => n.type === "View" && Array.isArray(n.props.children) && n.props.children.includes(field));
+    },
     tap(label) {
       const button = ui.button(label);
       assert.ok(button, `Missing button ${label}`);
@@ -140,6 +157,44 @@ test("send becomes available with text, respects disabled states and closes tool
   assert.equal(ui.calls.filter(call => call === "send").length, 1);
   assert.equal(ui.button("相册"), undefined);
   ui.unmount();
+});
+
+const style = value => Object.assign({}, ...(Array.isArray(value) ? value.flat(Infinity) : [value]));
+
+test("the draft field keeps its width as the send action appears and exposes a focus boundary", () => {
+  const ui = host();
+  assert.equal(ui.field().placeholderTextColor, "muted");
+  const reserved = ui.bar().props.children.at(-1);
+  assert.equal(reserved.props.accessible, false);
+  const before = style(reserved.props.style);
+  ui.field().onFocus();
+  assert.equal(style(ui.render().bar().props.style).borderColor, "accent");
+  ui.field().onChangeText("准备发送");
+  const button = ui.render().button("发送问题");
+  const after = style(button.props.style({ pressed: false }));
+  assert.equal(after.width, before.width);
+  assert.equal(after.height, before.height);
+  assert.ok(after.height >= 48 && after.width >= 48);
+  assert.equal(button.props.children.props.name, "arrow-up");
+  ui.field().onBlur();
+  assert.equal(style(ui.render().bar().props.style).borderColor, "muted");
+  ui.unmount();
+});
+
+test("the tools use the measured space for columns and keep narrow accessible layouts scrollable", () => {
+  const tablet = host({}, { width: 820, height: 1040 }).layout(760).tap("更多功能");
+  assert.equal(style(tablet.slot("相册").props.style).width, "33.333%");
+  tablet.layout(360);
+  assert.equal(style(tablet.slot("相册").props.style).width, "50%");
+  tablet.unmount();
+
+  const accessible = host({ text: "保留草稿" }, { width: 380, height: 300, fontScale: 1.8 })
+    .layout(326).tap("更多功能");
+  assert.equal(style(accessible.slot("相册").props.style).width, "100%");
+  assert.ok(style(accessible.panel().props.style).maxHeight <= 120);
+  assert.ok(style(accessible.button("相册").props.style({ pressed: false })).minHeight >= 48);
+  assert.equal(accessible.field().value, "保留草稿");
+  accessible.unmount();
 });
 
 test("loading, generating, deleting or picking can disable tools without erasing input", () => {

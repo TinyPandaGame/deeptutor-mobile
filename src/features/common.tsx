@@ -80,7 +80,7 @@ export function Chips({
           style={({ pressed }) => ({
             paddingHorizontal: 13,
             paddingVertical: 11,
-            minHeight: 44,
+            minHeight: 48,
             maxWidth: "100%",
             flexDirection: "row",
             alignItems: "center",
