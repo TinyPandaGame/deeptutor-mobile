@@ -1,6 +1,6 @@
 # DeepTutor Mobile
 
-**在手机上使用你自己的 DeepTutor。**
+**在手机%平板上使用你自己的 DeepTutor。**
 
 DeepTutor 的非官方 Android / iOS 客户端，支持拍照提问、资料阅读和错题整理。界面为简体中文，需连接自己部署的服务。Android 0.4.9 适配 DeepTutor 1.7.4。
 
