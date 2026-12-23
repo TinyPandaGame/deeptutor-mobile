@@ -47,7 +47,12 @@ export function supportsTurnReasoning(api: TutorClient): Promise<boolean> {
   const cached = reasoningChecks.get(api);
   if (cached && cached.expires > Date.now()) return cached.result;
   const result = api.request<{ current_version?: string }>('/api/system/update', {}, true, 4000)
-    .then(info => ['1.7.3', '1.7.4'].includes(info?.current_version || ''))
+    .then(info => {
+      const match = /^(\d+)\.(\d+)\.(\d+)/.exec(info?.current_version || '');
+      if (!match) return false;
+      const [major, minor, patch] = match.slice(1).map(Number);
+      return major === 1 && minor === 7 && patch >= 3;
+    })
     .catch(() => {
       reasoningChecks.delete(api);
       return false;

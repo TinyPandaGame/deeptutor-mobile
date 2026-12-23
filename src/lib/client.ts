@@ -87,7 +87,7 @@ export class TutorClient {
       if (!r.ok) throw new ApiError(`无法检查服务认证设置（${r.status}）。`, r.status);
       const value = await r.json();
       if (typeof value.enabled !== "boolean" || typeof value.authenticated !== "boolean")
-        throw new ApiError("地址没有返回兼容的 DeepTutor 接口。请填写 DeepTutor 服务首页地址，建议使用 1.7.4。");
+        throw new ApiError("地址没有返回兼容的 DeepTutor 接口。请填写 DeepTutor 服务首页地址，建议使用 1.7.7（1.7.3–1.7.7）。");
       return value;
     }, 15000);
   }

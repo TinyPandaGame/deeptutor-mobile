@@ -51,6 +51,10 @@ test('turn reasoning requires a supported server version, scoped to the connecti
     return result;
   }
   assert.equal(await probe('1.7.4'), true);
+  assert.equal(await probe('1.7.5'), true);
+  assert.equal(await probe('1.7.6'), true);
+  assert.equal(await probe('1.7.7'), true);
+  assert.equal(await probe('1.8.0'), false);
   assert.equal(await probe('1.7.2'), false);
   assert.equal(await probe(), false);
 });
