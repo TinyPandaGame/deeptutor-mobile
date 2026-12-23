@@ -2,6 +2,18 @@
 
 0.4.7 的源码适配目标为官方 [DeepTutor v1.7.4](https://github.com/HKUDS/DeepTutor/tree/v1.7.4)，包含 [v1.7.3](https://github.com/HKUDS/DeepTutor/releases/tag/v1.7.3) 的学习功能增量。历史客户端 0.4.5 以 [v1.7.2](upstream-1.7.2.md) 为目标，1.7.1 的兼容记录见 [v1.7.1](upstream-1.7.1.md)。
 
+## 2026-12-23：官方 v1.7.5–v1.7.7 静态契约核验（未实测）
+
+对 `v1.7.4` 与 `v1.7.7` 标签做了源码级比对，结论为**客户端核心接口保持向后兼容**，改动均为新增字段、新增路由或类型放宽：
+
+- 完全一致：`deeptutor/api/contracts/turn_protocol.py`（`PROTOCOL_VERSION = "2.0"`）、`deeptutor/api/routers/auth.py`（`AuthStatusResponse` 字段与 `/api/auth/status`、`/api/auth/login`）、`deeptutor/core/turn_request.py` 的 `LLMSelection`（含 `reasoning_effort`）。
+- 仅放宽类型：`TurnRequest.parent_message_id`、`selected_branches` 从 `int` 扩为 `int | str`（PocketBase 兼容）。
+- 纯增量：`question_notebook.py`（`ai_verdict`、`score_trend` 等）、`sessions.py`、`reading.py`、`knowledge.py`、`mastery_path.py`、`settings.py`、`attachments.py`；`main.py` 为生命周期清理重构，未删减路由注册。
+
+发现一处客户端版本门过窄：`src/lib/models.ts` 的 `supportsTurnReasoning` 仅白名单 `1.7.3`/`1.7.4`，在 1.7.5–1.7.7 上会误关闭对话推理强度选择。已改为语义版本范围 `1.7.3 <= patch < 1.8.0`。
+
+**边界**：此为静态契约比对与客户端单元测试，未启动 1.7.7 实例、未做真机或真实模型推理验收；1.7.7 新增能力（回复排队、PDF 分屏预览、导入笔记本等）客户端无对应入口。PocketBase 仍不在支持范围。
+
 客户端探测认证状态的字段结构；它没有公开、稳定、免权限的上游版本协商接口，**不会把状态探测通过说成已自动确认服务版本**。请管理员确认安装的是该版本。功能模块可选安装；若服务没有相应模块，客户端显示错误或保留入口，不承诺缺失功能可用。
 
 | 能力 | 已核对的上游契约 | 当前客户端范围 |

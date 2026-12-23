@@ -36,7 +36,7 @@ export default function Connect() {
       }} />
       {error || auth.bootError ? <Text accessibilityRole="alert" style={{ color: C.danger }}>{error || auth.bootError}</Text> : null}
       <Button title={busy ? "正在检测学习服务…" : "下一步"} busy={busy} disabled={!url.trim()} onPress={() => void connect()} />
-      <Text style={s.muted}>建议使用 DeepTutor 1.7.4。自动识别是否需要账号，下次打开恢复连接和登录。HTTP 局域网连接请仅在可信网络使用。</Text>
+      <Text style={s.muted}>建议使用 DeepTutor 1.7.7（支持 1.7.3–1.7.7）。自动识别是否需要账号，下次打开恢复连接和登录。HTTP 局域网连接请仅在可信网络使用。</Text>
     </View>
     {!!auth.profiles.length && <Section title="已保存的服务" />}
     {auth.profiles.map(p => <View key={p.origin}>
