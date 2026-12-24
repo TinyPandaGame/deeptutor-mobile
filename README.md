@@ -1,58 +1,66 @@
-# DeepTutor Mobile
+<p align="center">
+  <img src="assets/app-icon.png" width="96" alt="DeepTutor Mobile 图标" />
+</p>
 
-**在手机%平板上使用你自己的 DeepTutor。**
+<h1 align="center">DeepTutor Mobile</h1>
 
-DeepTutor 的非官方 Android / iOS 客户端，支持拍照提问、资料阅读和错题整理。界面为简体中文，需连接自己部署的服务。Android 0.4.9 适配 DeepTutor 1.7.4。
+<p align="center"><strong>在手机和平板上使用自己的 DeepTutor。</strong></p>
 
-当前开发版源码已针对 DeepTutor 1.7.7 做本地接口验证，继续兼容 1.7.4。下方已发布的 0.4.9 下载包不包含这批改动。详见[兼容范围](docs/compatibility.md)。
+<p align="center">
+  面向自托管 DeepTutor 的非官方开源 Android / iOS 客户端。<br />
+  简体中文界面，支持拍照提问、资料阅读和错题整理。
+</p>
+
+<p align="center">
+  <a href="#下载与安装">下载与安装</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#主要功能">主要功能</a> ·
+  <a href="https://github.com/TinyPandaGame/deeptutor-mobile/issues">问题反馈</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/mobile-preview.png" width="800" alt="学习首页、资料阅读与错题本的界面示意，使用示例数据" />
+</p>
 
 ## 下载与安装
 
-Android 0.4.9 换上新的翻页图标，并将学习工具、设置和对话操作收进右侧抽屉。旧版可从「我的 → 应用更新」下载完整 APK。[GitHub Release](https://github.com/TinyPandaGame/deeptutor-mobile/releases/tag/v0.4.9) · [发行说明](docs/releases/0.4.9.md)
-
 | 平台 | 下载 | 安装方式 |
 | --- | --- | --- |
-| Android | [0.4.9 APK（ARM64）](https://github.com/TinyPandaGame/deeptutor-mobile/releases/download/v0.4.9/deeptutor-mobile-0.4.9-arm64-v8a.apk) | 下载完整包安装，沿用原发行签名 |
-| iOS | [Xcode 工程 ZIP](https://github.com/TinyPandaGame/deeptutor-mobile/releases/download/v0.3.2/deeptutor-mobile-0.3.2-ios-project.zip) | 在 Mac 上自行构建和签名，暂无可直接安装的 IPA |
+| Android | [**0.4.9 APK（ARM64）**](https://github.com/TinyPandaGame/deeptutor-mobile/releases/download/v0.4.9/deeptutor-mobile-0.4.9-arm64-v8a.apk) | 直接安装，旧版可在「我的 → 应用更新」下载完整 APK |
+| iOS | [0.3.2 Xcode 工程](https://github.com/TinyPandaGame/deeptutor-mobile/releases/download/v0.3.2/deeptutor-mobile-0.3.2-ios-project.zip) | 在 Mac 上按[构建指南](docs/build.md)自行构建和签名 |
 
-iOS 环境准备和构建步骤见[构建指南](docs/build.md)。
+Android 0.4.9 适配 DeepTutor 1.7.4。当前开发版源码已针对 1.7.7 进行接口验证，并保留 1.7.4 兼容支持，相关改动待发布新安装包。iOS 目前暂无公开的可直接安装 IPA。
 
-## 可以做什么
+[发行记录](https://github.com/TinyPandaGame/deeptutor-mobile/releases) · [版本兼容说明](docs/compatibility.md)
 
-### 拍照提问，继续追问
+## 快速开始
 
-输入文字或拍照提问，查看讲解、切换模型；编辑问题时保留原对话分支。从“进行中”接续电脑上的任务，在手机上补答或停止。
+客户端需要连接自己部署的 [DeepTutor](https://github.com/HKUDS/DeepTutor) 服务。
 
-### 阅读资料，保存笔记
+1. 在[自己的电脑](docs/connect-computer.md)或[服务器](docs/connect-server.md)上安装并启动 DeepTutor。
+2. 打开 App，选择「我的电脑」或「我的服务器」，输入服务地址。Android 也可使用[离线二维码工具](https://github.com/TinyPandaGame/deeptutor-mobile/releases/download/v0.4.9/connect-qr.html)扫码填写。
+3. 按服务设置登录，开始学习。
 
-阅读 PDF 原页、完成逐页测验并获取原文提示；编辑教材章节，预览或撤销内容修改。收藏内容可另存为笔记、导出与分享。
+局域网连接请填写电脑的局域网地址。公网部署须使用 HTTPS 并启用账号认证。
 
-### 整理错题，随时复习
+## 主要功能
 
-在错题本拍照或选图提取题目，校对后连同原图保存，支持搜索、编辑和分页查看。照片识别需要服务端配置支持图片输入的模型。
+- **学习对话**：文字或拍照提问、流式讲解、互动答题，接续同一账号和工作区内的任务。
+- **阅读与精通学习**：阅读 PDF 原页、查看原文提示、完成测验、编辑教材章节。
+- **错题本**：拍照或选图录题，校对后连同原图保存，支持搜索、编辑和复习。
+- **学习资料与笔记**：管理知识库，收藏学习内容，导出和分享笔记。
 
-更多模块与支持范围见[功能对应表](docs/feature-coverage.md)，具体能力取决于服务端配置。
+照片识别需要服务端配置支持图片输入的模型。个人 API Key 管理及彻底删除对话时保留错题照片需安装[可选服务端扩展](server/README.md)。完整支持范围见[功能对应表](docs/feature-coverage.md)。
 
-## 开始使用
+## 开发与贡献
 
-1. 按[电脑接入](docs/connect-computer.md)或[服务器接入](docs/connect-server.md)指南启动 DeepTutor，并保持服务在线。
-2. 打开客户端，选择“我的电脑”或“我的服务器”，填写服务地址。
-3. 按服务设置登录，开始使用。连接与登录会保存，下次打开自动恢复。
+| 文档 | 内容 |
+| --- | --- |
+| [开发与构建](docs/build.md) | 环境准备、Android / iOS 构建 |
+| [验证记录](docs/validation.md) | 测试范围与设备验证状态 |
+| [安全审计](docs/security-review.md) | 连接、认证与隐私保护 |
+| [更新说明](docs/updates.md) | 应用更新与发行机制 |
 
-Android 支持扫码填地址，也可手动输入。下载[离线二维码网页](https://github.com/TinyPandaGame/deeptutor-mobile/releases/download/v0.4.9/connect-qr.html)，在电脑浏览器中打开，选择连接类型并输入服务地址后生成二维码。在手机连接页点「扫码填地址」，核对后点「下一步」。
+欢迎通过 [Issues](https://github.com/TinyPandaGame/deeptutor-mobile/issues) 反馈问题，或提交 Pull Request 参与改进。
 
-默认使用「墨线漫画」主题，可在「我的 → 设置 → 外观主题」切换为「经典」。应用会保留已经手动选定的主题。
-
-手机连接电脑时请使用电脑的局域网地址，不能填写 `localhost`。公网服务须启用账号认证。
-
-个人 API Key 与保留错题照片的彻底删除需要[服务端扩展](server/README.md)；删除功能要求更新至本版扩展。Key 保存在你连接的服务器上，请连接自己管理或信任的服务。
-
-## 当前状态
-
-0.4.9 提供源码、独立 Android APK 和离线二维码网页。新版桌面图标随完整 APK 提供。iOS 工程为 0.3.2。详见[验证记录](docs/validation.md)、[更新说明](docs/updates.md)和[安全审计](docs/security-review.md)。
-
-## 开发与开源
-
-[开发指南](docs/build.md) · [界面与预设设计](docs/mobile-ui.md) · [验收工具](docs/verification-tools.md) · [兼容范围](docs/compatibility.md) · [版本规则](docs/versioning.md) · [问题反馈](https://github.com/TinyPandaGame/deeptutor-mobile/issues)
-
-采用 [Apache-2.0](LICENSE)，基于 [HKUDS/DeepTutor](https://github.com/HKUDS/DeepTutor) 服务接口开发。上游归属及第三方许可见 [NOTICE](NOTICE) 和 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)。
+项目采用 [Apache-2.0](LICENSE) 许可证，感谢 [HKUDS/DeepTutor](https://github.com/HKUDS/DeepTutor)。上游归属及第三方许可见 [NOTICE](NOTICE) 与 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)。

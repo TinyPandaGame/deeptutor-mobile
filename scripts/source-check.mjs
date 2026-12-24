@@ -4,29 +4,30 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
-// Match the reviewed launcher graphics byte for byte. Keep historical digests
-// here when replacing an icon so that history checks still cover earlier versions.
-const publicIcons = new Map([
+// Match reviewed public graphics byte for byte. Keep historical digests
+// when replacing an image so that history checks still cover earlier versions.
+const publicImages = new Map([
   ['assets/app-icon.png', ['1ec0d39696bdd13bb1c8a581f187bcf8232eb87f453c2cd584748dbd9c16e660']],
   ['assets/adaptive-icon-foreground.png', ['0e78271500b8f5a2399f207a0960327952bbd8ee93e419dc4abf35fc21de6f5f']],
   ['assets/adaptive-icon-monochrome.png', ['750ad32f498eb06734947d4de39f07863a36a1cce2b34454101f299ce8689876']],
+  ['docs/images/mobile-preview.png', ['63f5e765a00f82dbe3d5bddc2aa78390f3cb4738c246801acac3fb7989b1068f']],
 ]);
 export const roots = ['src', 'plugins', 'scripts', 'tests', 'docs', 'fixtures', '.github', 'modules', 'server'];
-export const files = ['AGENTS.md', 'README.md', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'package.json', 'package-lock.json', 'app.config.js', 'fingerprint.config.js', 'tsconfig.json', 'tsconfig.tests.json', 'eslint.config.js', '.gitignore', '.env.example', ...publicIcons.keys()];
+export const files = ['AGENTS.md', 'README.md', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'package.json', 'package-lock.json', 'app.config.js', 'fingerprint.config.js', 'tsconfig.json', 'tsconfig.tests.json', 'eslint.config.js', '.gitignore', '.env.example', ...publicImages.keys()];
 export function publicFiles() {
-  const found = files.filter(f => { try { return lstatSync(path.join(root, f)).isFile(); } catch { return false; } });
-  for (const file of publicIcons.keys()) {
-    if (!found.includes(file)) throw Error(`Missing or unsafe launcher icon: ${file}`);
+  const found = new Set(files.filter(f => { try { return lstatSync(path.join(root, f)).isFile(); } catch { return false; } }));
+  for (const file of publicImages.keys()) {
+    if (!found.has(file)) throw Error(`Missing or unsafe public image: ${file}`);
   }
   const visit = dir => { for (const entry of readdirSync(path.join(root, dir), { withFileTypes: true })) {
     const relative = `${dir}/${entry.name}`;
     if (entry.isDirectory() && ['__pycache__', 'build', '.gradle'].includes(entry.name)) continue;
     if (['src/features/chart-runtime.ts', 'src/features/mermaid-runtime.ts', 'src/features/katex-style.ts'].includes(relative)) continue;
     if (entry.isSymbolicLink()) throw Error(`Symlink forbidden: ${relative}`);
-    if (entry.isDirectory()) visit(relative); else found.push(relative);
+    if (entry.isDirectory()) visit(relative); else found.add(relative);
   } };
   for (const dir of roots) { try { lstatSync(path.join(root, dir)); } catch { continue; } visit(dir); }
-  return found.sort();
+  return [...found].sort();
 }
 // Personal deny terms belong in the caller's environment, never in this source.
 // A source archive can be checked without Git; --history additionally checks
@@ -49,10 +50,10 @@ export function assertPublicText(file, text) {
     throw Error(`Non-example contact address: ${file}`);
 }
 function assertPublicFile(file, bytes) {
-  const approvedDigests = publicIcons.get(file);
+  const approvedDigests = publicImages.get(file);
   if (!approvedDigests) return assertPublicText(file, bytes.toString('utf8'));
   const digest = createHash('sha256').update(bytes).digest('hex');
-  if (!approvedDigests.includes(digest)) throw Error(`Unexpected launcher icon content: ${file}`);
+  if (!approvedDigests.includes(digest)) throw Error(`Unexpected public image content: ${file}`);
 }
 for (const file of publicFiles()) assertPublicFile(file, readFileSync(path.join(root, file)));
 export function auditHistory() {
