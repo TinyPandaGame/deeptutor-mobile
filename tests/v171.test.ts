@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { ComposerDraftStore } from "../src/lib/composer-drafts.ts";
 import { DEFAULT_DISPLAY, learningTextStyle, normalizeDisplay } from "../src/lib/learning-display.ts";
-import { pageHasFlashcards, threadSource, tutorSource, visibleBranch } from "../src/lib/chat-actions.ts";
+import { branchSelection, branchSiblings, continuationParent, savedEditBranch, pageHasFlashcards, threadSource, tutorSource, visibleBranch } from "../src/lib/chat-actions.ts";
+import { photoQuestionDraft } from "../src/lib/photo-question.ts";
 import { SessionManager, type Storage } from "../src/lib/session-manager.ts";
 import { connection, scopedKey } from "../src/lib/connection.ts";
 import type { Session } from "../src/lib/client.ts";
@@ -68,6 +69,53 @@ test("edited branches preserve original answers and can switch back without merg
   assert.equal(messages.length, 4);
   assert.equal(pageHasFlashcards([{ type: "paragraph", children: [{ type: "learning", props: { kind: "flashcards" } }] }]), true);
   assert.equal(pageHasFlashcards([{ type: "learning", props: { kind: "quiz" } }]), false);
+});
+test("mixed and opaque message IDs survive branch switching, quoting and question capture", () => {
+  const messages = [
+    { id: 1, parent_message_id: null, role: "user", content: "original" },
+    { id: "root-response", parent_message_id: "1", role: "assistant", content: "old" },
+    { id: "001", parent_message_id: null, role: "user", content: "edited" },
+    { id: "mobile_saved", parent_message_id: "001", role: "assistant", content: "new" },
+  ];
+  const selection = branchSelection({ null: "001", "001": "mobile_saved", bad: false, invalid: {} });
+  assert.deepEqual(selection, { null: "001", "001": "mobile_saved" });
+  const pending = { id: "tmp", pending: true, role: "assistant", content: "" };
+  const rows = [...messages, pending];
+  assert.deepEqual(branchSiblings(rows, rows[0]).map(m => m.id), [1, "001"]);
+  assert.deepEqual(visibleBranch(rows, { null: 1 }).map(m => m.id), [1, "root-response", "tmp"]);
+  const chosen = visibleBranch(messages, selection);
+  assert.deepEqual(chosen.map(m => m.id), ["001", "mobile_saved"]);
+  assert.equal(photoQuestionDraft(chosen, "s", "001").explanation, "new");
+  const parent: Session = { id: "s", title: "fixture", updated_at: 0, message_count: messages.length,
+    messages, preferences: { selected_branches: selection } };
+  assert.equal(threadSource(parent, "001").source_message_id, "mobile_saved");
+  assert.throws(() => threadSource(parent, 1), /原消息/);
+  assert.deepEqual(visibleBranch([...messages, { ...messages[2], parent_message_id: "mobile_saved" }], selection), chosen);
+  assert.deepEqual(visibleBranch([{ id: "a", role: "user" }, { id: "b", role: "assistant" }]).length, 2);
+});
+test("an edit follows the selected path during streaming, after persistence and on the next turn", () => {
+  const old = [
+    { id: 1, role: "user", content: "one", parent_message_id: null },
+    { id: 2, role: "assistant", content: "reply", parent_message_id: 1 },
+    { id: 3, role: "user", content: "two", parent_message_id: 2 },
+    { id: 4, role: "assistant", content: "old", parent_message_id: 3 },
+  ];
+  const prompt = { id: "saved-edit", role: "user", content: "edit", parent_message_id: 2, metadata: { client_submission_id: "edit" } };
+  const pending = { ...prompt, id: "edit", pending: true };
+  const before = { "2": 3 };
+  const live = visibleBranch([...old, pending], before);
+  assert.deepEqual(live.map(m => m.id), [1, 2, "edit"]);
+  assert.deepEqual(continuationParent(live), {});
+  assert.deepEqual(visibleBranch([...old, { ...pending, parent_message_id: null }]).map(m => m.id), ["edit"]);
+  const all = [...old, prompt];
+  assert.deepEqual(visibleBranch(all), old);
+  assert.equal(savedEditBranch(all, before, "other"), before);
+  const choice = savedEditBranch(all, before, "edit");
+  assert.deepEqual(choice, { "2": "saved-edit" });
+  assert.deepEqual(continuationParent(visibleBranch(all, choice)), { parent_message_id: "saved-edit" });
+  assert.deepEqual(continuationParent(visibleBranch(all, before)), { parent_message_id: 4 });
+  assert.deepEqual(visibleBranch(old.slice(1)), old.slice(1));
+  assert.deepEqual(branchSelection({ null: -1, zero: 0, good: "001" }), { good: "001" });
 });
 test("password change updates saved auto-login; wrong current password cannot replace it", async () => {
   const config = connection("https://fixture.example", "server");

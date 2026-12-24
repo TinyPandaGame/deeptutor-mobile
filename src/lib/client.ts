@@ -87,7 +87,7 @@ export class TutorClient {
       if (!r.ok) throw new ApiError(`无法检查服务认证设置（${r.status}）。`, r.status);
       const value = await r.json();
       if (typeof value.enabled !== "boolean" || typeof value.authenticated !== "boolean")
-        throw new ApiError("地址没有返回兼容的 DeepTutor 接口。请填写 DeepTutor 服务首页地址，建议使用 1.7.7（1.7.3–1.7.7）。");
+        throw new ApiError("地址没有返回兼容的 DeepTutor 接口。请确认填写的是 DeepTutor 服务首页地址，支持 1.7.4 和 1.7.7。");
       return value;
     }, 15000);
   }
@@ -231,13 +231,23 @@ export type Question = {
   options?: Record<string, string>;
   user_answer_images?: { id?: string; url: string; filename?: string; mime_type?: string }[];
 };
+export type MessageId = string | number;
+export type SessionMessage = {
+  id: MessageId;
+  parent_message_id?: MessageId | null;
+  metadata?: { client_submission_id?: string };
+  role: string;
+  content: string;
+  events?: TurnEvent[];
+  attachments?: ChatAttachment[];
+};
 export type Session = {
   id: string;
   title: string;
   message_count: number;
   updated_at: string | number;
   content_workspace_id?: string;
-  messages?: { id: string; role: string; content: string; events?: TurnEvent[]; attachments?: ChatAttachment[] }[];
+  messages?: SessionMessage[];
   preferences?: Record<string, unknown>;
   status?: string;
   active_turn_id?: string;

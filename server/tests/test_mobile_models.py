@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
+from deeptutor.__version__ import __version__
 from deeptutor.multi_user.models import CurrentUser, UserScope
 from deeptutor.multi_user.paths import user_context
 from deeptutor.multi_user.model_access import apply_allowed_llm_selection, allowed_llm_options
@@ -44,6 +45,14 @@ client = TestClient(app)
 
 
 class PersonalModelsTest(unittest.TestCase):
+    def test_installer_registers_both_authenticated_routers_only_once(self):
+        count = len(app.routes)
+        mm.install(app)
+        self.assertEqual(len(app.routes), count)
+        for route in ("/api/mobile/models/options", "/api/mobile/conversations/capabilities"):
+            self.assertEqual(client.get(route).status_code, 401)
+            self.assertEqual(client.get(route, headers={"x-test-user": "alice"}).status_code, 200)
+
     def test_unknown_upstream_version_is_rejected_without_installing_routes(self):
         target = FastAPI()
         original = len(target.routes)
@@ -94,6 +103,10 @@ class PersonalModelsTest(unittest.TestCase):
         choice = {"profile_id": profile["id"], "model_id": profile["models"][0]["id"]}
         with user_context(actor("alice")):
             self.assertEqual(resolve_llm_config_for_selection(choice).api_key, "fake-key-first")
+            if __version__ in {"1.7.4", "1.7.7"}:
+                override = apply_allowed_llm_selection({**choice, "reasoning_effort": "high"})
+                self.assertEqual(resolve_llm_config_for_selection(override).reasoning_effort, "high")
+                self.assertNotEqual(resolve_llm_config_for_selection(choice).reasoning_effort, "high")
         updated, _ = self.create(id=profile["id"], api_key="fake-key-second")
         self.assertEqual(updated["models"], profile["models"])
         with user_context(actor("alice")):

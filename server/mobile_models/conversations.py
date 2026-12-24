@@ -15,15 +15,31 @@ from pydantic import BaseModel, Field
 
 from deeptutor.api.routers import sessions
 from deeptutor.api.routers.auth import require_auth
-from deeptutor.services.session import get_sqlite_session_store
+from deeptutor.services.session import SQLiteSessionStore, get_session_store
 from deeptutor.services.storage.attachment_store import get_attachment_store, LocalDiskAttachmentStore
 
 router = APIRouter(prefix="/api/mobile/conversations", dependencies=[Depends(require_auth)])
 
 
+def deletion_stores():
+    # Never open a separate local SQLite database for a non-SQLite deployment.
+    store, attachments = get_session_store(), get_attachment_store()
+    if isinstance(store, SQLiteSessionStore) and isinstance(attachments, LocalDiskAttachmentStore):
+        return store, attachments
+    return None
+
+
+def require_deletion_stores():
+    stores = deletion_stores()
+    if stores is None:
+        raise HTTPException(409, "Permanent deletion requires SQLite and local attachment storage")
+    return stores
+
+
 @router.get("/capabilities")
 async def capabilities():
-    return {"permanent_delete": 1, "preserves_notebook_images": True}
+    supported = deletion_stores() is not None
+    return {"permanent_delete": int(supported), "preserves_notebook_images": supported}
 
 
 class CleanupRequest(BaseModel):
@@ -140,7 +156,7 @@ def receipt(store, id, remove=False):
 
 
 async def cleanup(ids):
-    store, attachments = get_sqlite_session_store(), get_attachment_store()
+    store, attachments = require_deletion_stores()
     pending = []
     for id in ids:
         valid_id(id)
@@ -169,11 +185,9 @@ async def retry_cleanup(payload: CleanupRequest):
 @router.delete("/{session_id}")
 async def delete_conversation(session_id: str):
     valid_id(session_id)
-    store, attachments = get_sqlite_session_store(), get_attachment_store()
+    store, attachments = require_deletion_stores()
     if await store.get_session(session_id) is None:
         raise HTTPException(404, "Conversation not found")
-    if not isinstance(attachments, LocalDiskAttachmentStore):
-        raise HTTPException(409, "This attachment storage has not been validated for permanent deletion")
     def tree_rows():
         with store._connect() as conn:
             return [dict(row) for row in conn.execute("SELECT id, preferences_json FROM sessions").fetchall()]

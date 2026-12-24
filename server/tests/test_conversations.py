@@ -14,8 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from test_upstream_contracts import app, client, session_identity, session_authentication, SessionDeleteContractsTest
 from deeptutor.api.routers.auth import require_auth
 from deeptutor.services.storage.attachment_store import get_attachment_store
-from mobile_models import conversations as mobile
-app.include_router(mobile.router)
+from mobile_models import conversations as mobile, install
+install(app)
 app.dependency_overrides[require_auth] = session_authentication
 
 
@@ -39,6 +39,19 @@ class RetainedNotebookTest(SessionDeleteContractsTest):
 
     def delete(self):
         return client.delete(f"/api/mobile/conversations/{self.parent}", headers=self.headers)
+
+    def test_other_storage_disables_delete_and_cleanup_without_touching_the_local_database(self):
+        route = "/api/mobile/conversations"
+        self.assertEqual(client.get(route + "/capabilities", headers=self.headers).json(),
+                         {"permanent_delete": 1, "preserves_notebook_images": True})
+        for name in ("get_session_store", "get_attachment_store"):
+            with self.subTest(store=name), patch.object(mobile, name, return_value=object()):
+                self.assertEqual(client.get(route + "/capabilities", headers=self.headers).json(),
+                                 {"permanent_delete": 0, "preserves_notebook_images": False})
+                self.assertEqual(self.delete().status_code, 409)
+                resp = client.post(route + "/cleanup", headers=self.headers, json={"session_ids": [self.parent]})
+                self.assertEqual(resp.status_code, 409)
+                self.assertTrue(self.exists(self.parent))
 
     def test_permanent_tree_deletion_retains_notebook_and_independent_image(self):
         response = self.delete()

@@ -41,18 +41,14 @@ export async function loadModelOptions(api: TutorClient) {
   return modelOptions(await api.request('/api/settings/llm-options'));
 }
 const reasoningChecks = new WeakMap<TutorClient, { expires: number; result: Promise<boolean> }>();
+const reasoningVersions = new Set(['1.7.3', '1.7.4', '1.7.5', '1.7.6', '1.7.7']);
 
 /** Older turn schemas forbid the field even when the catalog lists reasoning levels. */
 export function supportsTurnReasoning(api: TutorClient): Promise<boolean> {
   const cached = reasoningChecks.get(api);
   if (cached && cached.expires > Date.now()) return cached.result;
   const result = api.request<{ current_version?: string }>('/api/system/update', {}, true, 4000)
-    .then(info => {
-      const match = /^(\d+)\.(\d+)\.(\d+)/.exec(info?.current_version || '');
-      if (!match) return false;
-      const [major, minor, patch] = match.slice(1).map(Number);
-      return major === 1 && minor === 7 && patch >= 3;
-    })
+    .then(info => typeof info?.current_version === 'string' && reasoningVersions.has(info.current_version))
     .catch(() => {
       reasoningChecks.delete(api);
       return false;

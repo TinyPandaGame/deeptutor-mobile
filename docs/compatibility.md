@@ -1,18 +1,23 @@
 # 兼容范围与上游依据
 
-0.4.7 的源码适配目标为官方 [DeepTutor v1.7.4](https://github.com/HKUDS/DeepTutor/tree/v1.7.4)，包含 [v1.7.3](https://github.com/HKUDS/DeepTutor/releases/tag/v1.7.3) 的学习功能增量。历史客户端 0.4.5 以 [v1.7.2](upstream-1.7.2.md) 为目标，1.7.1 的兼容记录见 [v1.7.1](upstream-1.7.1.md)。
+开发版源码以官方 [DeepTutor v1.7.7](https://github.com/HKUDS/DeepTutor/tree/v1.7.7) 为适配目标，继续支持 [v1.7.4](https://github.com/HKUDS/DeepTutor/tree/v1.7.4)。已发布的 Android 0.4.9 包仍以 1.7.4 为目标。详见[本地验证记录](validation.md)。
 
-## 2026-12-23：官方 v1.7.5–v1.7.7 静态契约核验（未实测）
+## 1.7.7 与 1.7.4 的差异
 
-对 `v1.7.4` 与 `v1.7.7` 标签做了源码级比对，结论为**客户端核心接口保持向后兼容**，改动均为新增字段、新增路由或类型放宽：
+对比官方 [1.7.4 接口定义](https://github.com/HKUDS/DeepTutor/blob/v1.7.4/web/contracts/schema/openapi.json) 和 [1.7.7 接口定义](https://github.com/HKUDS/DeepTutor/blob/v1.7.7/web/contracts/schema/openapi.json)，路径数从 606 增至 622，原有路径和方法都保留。以下范围只覆盖客户端已有工作流。上游 Web 的消息排队操作、PDF 分屏等独立界面未移植。
 
-- 完全一致：`deeptutor/api/contracts/turn_protocol.py`（`PROTOCOL_VERSION = "2.0"`）、`deeptutor/api/routers/auth.py`（`AuthStatusResponse` 字段与 `/api/auth/status`、`/api/auth/login`）、`deeptutor/core/turn_request.py` 的 `LLMSelection`（含 `reasoning_effort`）。
-- 仅放宽类型：`TurnRequest.parent_message_id`、`selected_branches` 从 `int` 扩为 `int | str`（PocketBase 兼容）。
-- 纯增量：`question_notebook.py`（`ai_verdict`、`score_trend` 等）、`sessions.py`、`reading.py`、`knowledge.py`、`mastery_path.py`、`settings.py`、`attachments.py`；`main.py` 为生命周期清理重构，未删减路由注册。
+| 功能 | 移动端处理 |
+| --- | --- |
+| 推理强度 | 根据 `/api/system/update` 返回的完整版本号与模型能力共同判断。1.7.3 至 1.7.7 的正式版可按模型支持发送 `reasoning_effort`。老版本、未知版本、带后缀或探测失败时省略该字段。感谢 [@hy2017 在 PR #2 中定位问题](https://github.com/TinyPandaGame/deeptutor-mobile/pull/2)。 |
+| 判题与错题 | 1.7.4 识别判题专用回复的首行。收到 [1.7.7 结构化判定](https://github.com/HKUDS/DeepTutor/blob/v1.7.7/deeptutor/api/routers/quiz_judge.py) 后以它为准，等到完成事件才收录错题。结果未确认、互相矛盾或置信度不足时不收录。 |
+| 修改后再问 | 保留数字和字符串消息编号。按[上游分支规则](https://github.com/HKUDS/DeepTutor/blob/v1.7.7/web/lib/message-branches.ts)优先使用已选分支，否则优先较长的分支。同一条路径用于继续提问、引用和收录错题。 |
+| 进行中 | 同时有正在运行或等待回答的任务和排队任务时，先接续前者。 |
+| 附件和朗读 | 沿用原来的下载与朗读接口。测试覆盖账号、工作区、附件内容和 1.7.7 朗读服务的用户标识。 |
+| 可选扩展 | 个人模型与保留错题的对话删除支持 1.7.1、1.7.2、1.7.4、1.7.7。删除要求 SQLite 和本地磁盘附件。扩展需独立部署。 |
 
-发现一处客户端版本门过窄：`src/lib/models.ts` 的 `supportsTurnReasoning` 仅白名单 `1.7.3`/`1.7.4`，在 1.7.5–1.7.7 上会误关闭对话推理强度选择。已改为语义版本范围 `1.7.3 <= patch < 1.8.0`。
+1.7.3、1.7.5、1.7.6 的推理强度判断有客户端边界测试，未对这三个版本做整套服务端回归。历史客户端 0.4.5 以 [v1.7.2](upstream-1.7.2.md) 为目标，1.7.1 的兼容记录见 [v1.7.1](upstream-1.7.1.md)。
 
-**边界**：此为静态契约比对与客户端单元测试，未启动 1.7.7 实例、未做真机或真实模型推理验收；1.7.7 新增能力（回复排队、PDF 分屏预览、导入笔记本等）客户端无对应入口。PocketBase 仍不在支持范围。
+## 连接与功能范围
 
 客户端探测认证状态的字段结构；它没有公开、稳定、免权限的上游版本协商接口，**不会把状态探测通过说成已自动确认服务版本**。请管理员确认安装的是该版本。功能模块可选安装；若服务没有相应模块，客户端显示错误或保留入口，不承诺缺失功能可用。
 

@@ -10,7 +10,7 @@ function questionFingerprint(data: Data) {
   return `text-${hash.toString(16)}`;
 }
 export type StudyQuestion = { key: string; data: Data; messageId: string; turnId: string; mastery: boolean; interactionId: string };
-export type StudyMessage = { id: string; role: string; events?: TurnEvent[] };
+export type StudyMessage = { id: string | number; role: string; events?: TurnEvent[] };
 
 export function questionOptions(value: unknown): Record<string, string> {
   if (Array.isArray(value)) return Object.fromEntries(value.map((v, i) => {
@@ -79,10 +79,14 @@ export function questionSubmission(q: StudyQuestion, answer: string, feedback = 
       ? { question_id: questionId, text: answer }
       : { question_id: q.interactionId, answers: { [questionId]: answer } } } };
   }
+  const question = { ...q.data };
+  delete question.is_correct;
+  delete question.ai_verdict;
+  delete question.result;
   return { content: `我的答案是：${answer}。请帮我检查思路并讲解。`, context: {
     capability: 'deep_question', config: {}, followup_question_context: {
-      ...q.data, options: questionOptions(q.data.options), user_answer: answer,
-      ...(verdict !== 'ungraded' ? { is_correct: verdict === 'correct' } : {}), ai_judgment: feedback,
+      ...question, options: questionOptions(q.data.options), user_answer: answer,
+      ...(verdict !== 'ungraded' ? { is_correct: verdict === 'correct', result: verdict } : {}), ai_judgment: feedback,
     },
   } };
 }

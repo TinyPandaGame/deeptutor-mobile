@@ -67,12 +67,39 @@ test('judge socket sends authenticated workspace context and waits for completed
   assert.deepEqual(JSON.parse(run.sent[0]).options, { A: '7', B: '8' });
   assert.equal(JSON.parse(run.sent[0]).language, 'zh');
   run.emit({ type: 'started' }); run.emit({ type: 'text', content: '❌ 不正确\n' }); run.emit({ type: 'text', content: '3 + 4 = 7' }); run.emit({ type: 'done' });
-  assert.equal(await run.result, '❌ 不正确\n3 + 4 = 7'); assert.equal(run.closes(), 1);
+  assert.deepEqual(await run.result, { feedback: '❌ 不正确\n3 + 4 = 7', verdict: 'incorrect' }); assert.equal(run.closes(), 1);
   run.emit({ type: 'text', content: 'late data' }); assert.equal(run.closes(), 1);
+});
+
+test('structured verdict takes precedence over the prose and rejects uncertain or conflicting receipts', async () => {
+  const wrong = { result: 'incorrect', final: true, is_correct: false, confidence: 0.8 };
+  const right = { ...wrong, result: 'correct', is_correct: true };
+  for (const [receipts, expected] of [
+    [[right], 'correct'], [[wrong, wrong], 'incorrect'], [[{ ...wrong, result: 'partial', is_correct: null }], 'partial'],
+    [[{ ...wrong, final: false }], 'ungraded'], [[{ ...wrong, confidence: 0.4 }], 'ungraded'],
+    [[{ ...wrong, is_correct: true }], 'ungraded'], [[right, wrong], 'ungraded'], [[null], 'ungraded'],
+    [[{ result: 'ungraded', final: false, reason: 'vision_unavailable' }], 'ungraded'],
+  ] as const) {
+    const run = judge(), feedback = '❌ 不正确。';
+    run.emit({ type: 'text', content: feedback });
+    for (const verdict of receipts) run.emit({ type: 'verdict', verdict });
+    run.emit({ type: 'done' });
+    assert.deepEqual(await run.result, { feedback, verdict: expected });
+  }
+  const old = { ...q, data: { ...q.data, is_correct: false, result: 'incorrect', ai_verdict: wrong } };
+  const next = questionSubmission(old, 'A', '尚不能确定', 'ungraded').context.followup_question_context!;
+  assert.ok(!Object.hasOwn(next, 'is_correct') && !Object.hasOwn(next, 'ai_verdict') && !Object.hasOwn(next, 'result'));
+  assert.equal(questionSubmission(old, 'A', '部分正确', 'partial').context.followup_question_context?.result, 'partial');
+  assert.equal(old.data.is_correct, false);
 });
 
 test('cancel, retired account, interrupted stream, empty completion and timeout cannot become a grade', async () => {
   for (const stop of [
+    (r: ReturnType<typeof judge>) => {
+      r.emit({ type: 'text', content: '❌ 不正确' });
+      r.emit({ type: 'verdict', verdict: { result: 'incorrect', is_correct: false, final: true, confidence: 1 } });
+      r.socket.onclose?.();
+    },
     (r: ReturnType<typeof judge>) => r.control.abort(),
     (r: ReturnType<typeof judge>) => r.api.close(),
     (r: ReturnType<typeof judge>) => r.socket.onclose?.(),

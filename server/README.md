@@ -1,6 +1,6 @@
 # 手机端服务扩展（个人模型与对话清理）
 
-验证目标为 **DeepTutor 1.7.1 / 1.7.2 / 1.7.4**；未知版本仍拒绝加载。普通账号无需提升为管理员，即可填写自己的 API Key、发现模型、保存配置及选择对话模型。未安装扩展时，客户端仍能切换官方 `/api/settings/llm-options` 返回的模型，并明确提示个人配置接口未安装。
+验证目标为 **DeepTutor 1.7.1 / 1.7.2 / 1.7.4 / 1.7.7**。其他版本拒绝加载。普通账号无需提升为管理员，即可填写自己的 API Key、发现模型、保存配置及选择对话模型。未安装扩展时，客户端仍能切换官方 `/api/settings/llm-options` 返回的模型，并明确提示个人配置接口未安装。
 
 ## 安装边界
 
@@ -44,7 +44,7 @@ Docker 应使用只读代码挂载或自建镜像，保留既有数据卷和启�
 
 ## 验证
 
-在隔离环境安装 `deeptutor[server,providers,reading]==1.7.4`（或已验证的 1.7.1 / 1.7.2），以及同版本 `deeptutor-questions`、`httpx`、`python-multipart`。测试还需要 Node 24 执行客户端实际的配置生成函数。随后执行：
+请在独立环境分别安装 `deeptutor[server,providers,reading]` 和 `deeptutor-questions` 的同一版本（1.7.1、1.7.2、1.7.4 或 1.7.7），另装 `httpx` 和 `python-multipart`。测试使用 Node 24 执行客户端实际的配置生成函数。在仓库根目录执行下列命令。
 
 ```bash
 python server/tests/test_mobile_models.py
@@ -60,7 +60,7 @@ Android 交互模拟：`npm run mock -- --base-port 8896 --user-models`，演示
 
 ## 保留错题的彻底删除（客户端 0.4.4）
 
-更新整个 `mobile_models` 包（包括 `conversations.py`），沿用已有 `install(app)` 入口；该增强仍只支持已经过契约测试的 DeepTutor 1.7.1 / 1.7.2 / 1.7.4 和本地磁盘附件存储。客户端升级并不自动部署服务器扩展。
+更新整个 `mobile_models` 包（包括 `conversations.py`），沿用已有 `install(app)` 入口。客户端升级不会自动部署服务器扩展。彻底删除只支持 SQLite 会话与本地磁盘附件。使用其他存储时，能力接口返回不可用，删除与重试清理均返回 409，避免误操作另一份本地数据库。
 
 - GET `/api/mobile/conversations/capabilities`：确认版本化删除能力。
 - DELETE `/api/mobile/conversations/{session_id}`：在当前登录账号/工作区中取消活动任务，保留错题照片，然后在同一个 SQLite 事务中删除聊天及多级追问的真实消息/轮次记录。错题原 ID、分类关系、作答记录保留，关联会话置空。

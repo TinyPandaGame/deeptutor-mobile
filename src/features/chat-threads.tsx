@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { useResource } from "../lib/resources";
 import type { Session } from "../lib/client";
-import { threadSource, visibleBranch, type SourceContext } from "../lib/chat-actions";
+import { branchSelection, threadSource, visibleBranch, type SourceContext } from "../lib/chat-actions";
 import { compactConversationTitle } from "../lib/conversation";
 import { Button, useUiTheme, Heading, Page, Row, Section } from "../ui";
 import { FormModal, ResourceState, enc, useAction } from "./common";
@@ -28,7 +28,7 @@ export function ThreadSourceEditor({ sessionId, source, onSave, onClose }: { ses
     <ResourceState resource={r} />
     <Row title="整段对话" detail="取消与某一条消息的关联" suffix={selected === null ? "已选" : ""} onPress={() => setSelected(null)} />
     <Section title="选择一条消息" />
-    {visibleBranch(r.data?.messages || [], r.data?.preferences?.selected_branches as Record<string, number> | undefined).filter(m => m.role !== "system").map(m => <Row key={m.id} title={m.role === "user" ? "我的提问" : "DeepTutor 的回答"} detail={m.content.slice(0, 140)} suffix={String(selected) === String(m.id) ? "已选" : ""} onPress={() => setSelected(m.id)} />)}
+    {visibleBranch(r.data?.messages || [], branchSelection(r.data?.preferences?.selected_branches)).filter(m => m.role !== "system").map(m => <Row key={m.id} title={m.role === "user" ? "我的提问" : "DeepTutor 的回答"} detail={m.content.slice(0, 140)} suffix={String(selected) === String(m.id) ? "已选" : ""} onPress={() => setSelected(m.id)} />)}
     <View style={{ gap: 14 }}>
       {action.error ? <Text style={{ color: C.danger }}>{action.error}</Text> : null}
       <Text style={s.muted}>保存后，下一次追问会参考所选来源。</Text>

@@ -6,16 +6,16 @@ export const PHOTO_QUESTION_PROMPT =
   "请先识别图片里的题目和作答，按【题目】【我的作答】【不确定之处】分段输出。看不清的地方注明，不要猜。等我校对后再讲解。";
 export function photoQuestionDraft(
   messages: {
-    id: string;
+    id: string | number;
     role: string;
     content: string;
     attachments?: ChatAttachment[];
   }[],
   sessionId: string,
-  messageId?: string,
+  messageId?: string | number,
 ): QuestionDraft {
-  const index = messageId
-    ? messages.findIndex((m) => m.id === messageId && m.role === "user")
+  const index = messageId != null
+    ? messages.findIndex((m) => String(m.id) === String(messageId) && m.role === "user")
     : messages.findLastIndex((m) => m.role === "user");
   const source = messages[index];
   if (!source) throw new Error("请先选择一道已经发送的题目。");

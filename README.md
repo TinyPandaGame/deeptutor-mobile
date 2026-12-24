@@ -4,6 +4,8 @@
 
 DeepTutor 的非官方 Android / iOS 客户端，支持拍照提问、资料阅读和错题整理。界面为简体中文，需连接自己部署的服务。Android 0.4.9 适配 DeepTutor 1.7.4。
 
+当前开发版源码已针对 DeepTutor 1.7.7 做本地接口验证，继续兼容 1.7.4。下方已发布的 0.4.9 下载包不包含这批改动。详见[兼容范围](docs/compatibility.md)。
+
 ## 下载与安装
 
 Android 0.4.9 换上新的翻页图标，并将学习工具、设置和对话操作收进右侧抽屉。旧版可从「我的 → 应用更新」下载完整 APK。[GitHub Release](https://github.com/TinyPandaGame/deeptutor-mobile/releases/tag/v0.4.9) · [发行说明](docs/releases/0.4.9.md)

@@ -18,7 +18,13 @@ const liveStatuses = new Set(["queued", "running", "waiting_input", "recovering"
 export function activeSessionTurn(session: TurnSummary): SessionTurn | undefined {
   const isLive = (turn: SessionTurn | null | undefined): turn is SessionTurn =>
     !!turn?.id && liveStatuses.has(turn.status);
-  if (Array.isArray(session.active_turns)) return session.active_turns.find(isLive);
+  if (Array.isArray(session.active_turns)) {
+    // The server sorts by update time. A newly queued prompt can precede
+    // the actual turn whose stream or question the learner should resume.
+    const live = session.active_turns.filter(isLive);
+    return live.find(t => t.status !== "queued" && t.id === session.active_turn_id)
+      ?? live.find(t => t.status !== "queued") ?? live[0];
+  }
   if (isLive(session.active_turn)) return session.active_turn;
   if (session.active_turn_id && session.status && liveStatuses.has(session.status)) {
     return { id: session.active_turn_id, status: session.status };

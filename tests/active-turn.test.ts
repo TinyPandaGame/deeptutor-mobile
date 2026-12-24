@@ -16,6 +16,15 @@ test("1.7.4 detail supplies the waiting turn and its replay cursor", () => {
   assert.equal(reachedReplayHead(active, { type: "done", turn_id: active.id }, 55), true);
 });
 
+test("a more recent queued prompt does not hide the current question or stream on reconnect", () => {
+  const queued = { id: "later", status: "queued" };
+  const running = { id: "stream", status: "running" };
+  const waiting = { id: "question", status: "waiting_input" };
+  assert.equal(activeSessionTurn({ active_turns: [queued, waiting], active_turn_id: queued.id }), waiting);
+  assert.equal(activeSessionTurn({ active_turns: [queued, running, waiting], active_turn_id: waiting.id }), waiting);
+  assert.equal(activeSessionTurn({ active_turns: [queued] }), queued);
+});
+
 test("replaying the same active turn preserves other messages, including the original prompt", () => {
   const messages = [
     { id: "10", role: "assistant" },

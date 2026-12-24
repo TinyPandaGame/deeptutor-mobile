@@ -16,8 +16,10 @@ os.environ["DEEPTUTOR_HOME"] = temporary.name
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
+from deeptutor.__version__ import __version__
 from deeptutor.api.routers import voice
-from deeptutor.api.routers import sessions
+from deeptutor.api.routers import sessions, system
+from deeptutor.api.contracts.turn_protocol import StartTurnCommand
 from deeptutor.multi_user.models import CurrentUser, UserScope
 from deeptutor.multi_user.paths import user_context
 from deeptutor.services.session import get_sqlite_session_store
@@ -62,6 +64,54 @@ async def session_authentication(request: Request):
 
 
 app.include_router(sessions.router, prefix="/api/sessions", dependencies=[Depends(session_authentication)])
+app.include_router(system.router, prefix="/api/system", dependencies=[Depends(session_authentication)])
+
+
+class TurnContractsTest(unittest.TestCase):
+    def test_shipped_model_selection_matches_installed_server_version_and_turn_schema(self):
+        # Exercise the actual route, with network update checks disabled.
+        settings = SimpleNamespace(load_system=lambda: {"version_check_enabled": False})
+        with patch.object(system, "get_runtime_settings_service", return_value=settings):
+            status = client.get("/api/system/update", headers={"x-test-user": "alice"})
+        self.assertEqual(status.status_code, 200, status.text)
+        self.assertEqual(status.json()["current_version"], __version__)
+        script = """
+import { modelOptions, resolveTurnModel, supportsTurnReasoning } from './src/lib/models.ts';
+const server = JSON.parse(process.argv[1]);
+const api = { async request(path) { if (path !== '/api/system/update') throw Error(path); return server; } };
+const id = { profile_id: 'test-profile', model_id: 'test-model' };
+const options = modelOptions({ options: [{ ...id, model: 'fixture', supported_reasoning_efforts: ['high'] }] });
+const llm_selection = resolveTurnModel(options, { ...id, reasoning_effort: 'high' }, await supportsTurnReasoning(api));
+process.stdout.write(JSON.stringify({ type: 'start_turn', protocol_version: '2.0', content: '3 + 4', llm_selection }));
+"""
+        run = subprocess.run(["node", "--experimental-strip-types", "--input-type=module", "-e", script, status.text],
+                             cwd=Path(__file__).resolve().parents[2], check=True, capture_output=True, text=True)
+        wire = json.loads(run.stdout)
+        selection = StartTurnCommand.model_validate(wire).llm_selection
+        self.assertEqual(selection.model_id, "test-model")
+        if __version__ in {"1.7.4", "1.7.7"}:
+            self.assertEqual(selection.reasoning_effort, "high")
+        else:
+            self.assertNotIn("reasoning_effort", wire["llm_selection"])
+
+    def test_saved_branch_and_edit_parent_keep_their_id_types(self):
+        session_id = str(uuid4())
+        with session_identity() as store:
+            asyncio.run(store.create_session(title="Synthetic branches", session_id=session_id))
+        headers = {"x-test-user": "alice", "X-DeepTutor-Workspace": "math"}
+        path = f"/api/sessions/{session_id}"
+        choices = {"null": 1}
+        if __version__ == "1.7.7":
+            choices.update({"1": "001", "001": "reply-record-id"})
+        saved = client.put(path + "/branch-selection", json={"selected_branches": choices}, headers=headers)
+        self.assertEqual(saved.status_code, 200, saved.text)
+        detail = client.get(path, headers=headers)
+        self.assertEqual(detail.status_code, 200, detail.text)
+        self.assertEqual(detail.json()["preferences"]["selected_branches"], choices)
+        for parent in choices.values():
+            edit = StartTurnCommand.model_validate({"type": "start_turn", "protocol_version": "2.0",
+                                                    "content": "Try again", "parent_message_id": parent})
+            self.assertEqual(edit.parent_message_id, parent)
 
 
 class SessionDeleteContractsTest(unittest.TestCase):
@@ -123,12 +173,14 @@ class SessionDeleteContractsTest(unittest.TestCase):
 class UpstreamContractsTest(unittest.TestCase):
     def test_tts_binary_contract_and_selected_text(self):
         with patch.object(voice, "synthesize_speech", new=AsyncMock(return_value=(b"fixture-audio", "audio/mpeg"))) as synth:
-            response = client.post("/api/voice/tts", json={"text": "50% 和 30°"}, headers=headers)
+            with session_identity("alice"):
+                response = client.post("/api/voice/tts", json={"text": "50% 和 30°"}, headers=headers)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.headers["content-type"], "audio/mpeg")
             self.assertEqual(response.headers["cache-control"], "no-store")
             self.assertEqual(response.content, b"fixture-audio")
-            synth.assert_awaited_once_with("50% 和 30°", voice=None, response_format=None)
+            extra = {"replay_for_user": "alice"} if __version__ == "1.7.7" else {}
+            synth.assert_awaited_once_with("50% 和 30°", voice=None, response_format=None, **extra)
             self.assertEqual(client.post("/api/voice/tts", json={"text": "test"}).status_code, 401)
             self.assertEqual(synth.await_count, 1)
 

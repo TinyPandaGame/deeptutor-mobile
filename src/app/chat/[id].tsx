@@ -21,6 +21,7 @@ import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-co
 import { useAuth } from "../../lib/auth";
 import {
   Session,
+  type SessionMessage,
   TurnEvent,
   ApiError,
   Question,
@@ -38,8 +39,8 @@ import { ChatComposer } from "../../components/ChatComposer";
 import { MessageActions } from "../../components/MessageActions";
 import { SideDrawer } from "../../components/SideDrawer";
 import { ChatBubbleContext } from "../../lib/chat-bubble-context";
-import { judgeVerdict, questionOptions, questionSubmission, recordedMasteryMistakes, saveJudgedMistake, studyQuestions, type StudyQuestion } from "../../lib/chat-study";
-import { judgeQuizAnswer, type JudgeSocket } from "../../lib/quiz-judge";
+import { questionOptions, questionSubmission, recordedMasteryMistakes, saveJudgedMistake, studyQuestions, type StudyQuestion } from "../../lib/chat-study";
+import { judgeQuizAnswer, type JudgeSocket, type QuizJudgment } from "../../lib/quiz-judge";
 import { Photo, photoDraft, questionDraft, chatDraft } from "../../lib/drafts";
 import { Button, useUiTheme, Empty, Field, Heading, Icon, Page, Row } from "../../ui";
 
@@ -62,19 +63,15 @@ import { Chips, Editor, FormModal, Prose, SmallAction, ask } from "../../feature
 import { useConversationDelete } from "../../features/conversation-delete";
 import { GeneratedFile } from "../../features/generated-file";
 import { ChatThreads, ThreadSourceEditor } from "../../features/chat-threads";
-import { tutorSource, threadSource, visibleBranch, type SourceContext } from "../../lib/chat-actions";
+import {
+  branchSelection, branchSiblings, continuationParent, savedEditBranch, tutorSource, threadSource,
+  visibleBranch, type BranchSelection, type SourceContext,
+} from "../../lib/chat-actions";
 import { useComposerDraft } from "../../lib/use-composer-draft";
 import { mergeChatOptions, type ChatOptions } from "../../lib/learning-options";
 import { ModelPicker } from "../../features/model-picker";
 import { loadModelOptions, resolveTurnModel, selection, selectedModel, supportsTurnReasoning, type ModelSelection, type ModelOptions } from "../../lib/models";
-type Message = {
-  id: string;
-  role: string;
-  content: string;
-  events?: TurnEvent[];
-  attachments?: ChatAttachment[];
-  parent_message_id?: number | null;
-};
+type Message = SessionMessage & { pending?: boolean };
 
 const NativeSocket = WebSocket as unknown as {
   new (
@@ -107,8 +104,8 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
   const [judging, setJudging] = useState(false);
   const [studyAnswers, setStudyAnswers] = useState<Record<string, string>>({});
   const answerAbort = useRef<AbortController | null>(null);
-  const judgedAnswers = useRef(new Map<string, string>());
-  const [branches, setBranches] = useState<Record<string, number>>({});
+  const judgedAnswers = useRef(new Map<string, QuizJudgment>());
+  const [branches, setBranches] = useState<BranchSelection>({});
   const [initialDraft] = useState(() =>
     api ? chatDraft.take(api) : undefined,
   );
@@ -137,6 +134,7 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
   const [traceOpen, setTraceOpen] = useState(false);
   const [sessionId, setSessionId] = useState(id === "new" ? "" : id);
   const sid = useRef(id === "new" ? "" : id);
+  const editSubmission = useRef("");
   const [rawTitle, setTitle] = useState("问一问 DeepTutor");
   const title = conversationTitle(rawTitle);
   const [rename, setRename] = useState(false);
@@ -145,7 +143,9 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
     api ? photoDraft.peek(api) : undefined,
   );
   const [messages, setMessages] = useState<Message[]>([]);
-  const questions = useMemo(() => studyQuestions(visibleBranch(messages, branches)), [messages, branches]);
+  const transcript = useMemo(() => visibleBranch(messages, branches), [messages, branches]);
+  const questions = useMemo(() => studyQuestions(transcript), [transcript]);
+  const alternatives = messageMenu ? branchSiblings(messages, messageMenu.message) : [];
   const activeQuestion = questions.find(q => q.key === answerKey) || questions.at(-1);
   useEffect(() => () => answerAbort.current?.abort(), []);
   const [text, setText] = useState(
@@ -289,7 +289,7 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
     syncNeeded.current = true;
     setReconnecting(true);
   }
-  async function send(override?: string, extra: Data = {}, resume?: SessionTurn) {
+  async function send(override?: string, extra: Data & { parent_message_id?: Message["id"] | null } = {}, resume?: SessionTurn) {
     if (!api || deletion.isDeleting()) return;
     const resumeId = resume?.id || "";
     if (!resumeId && (syncNeeded.current || syncInFlight.current || reconnecting)) return;
@@ -335,6 +335,7 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
     const attached = resumeId || Object.hasOwn(extra, "attachments") ? null : document;
     const submission = `mobile_${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const reply = submission + "_reply";
+    const editing = extra.parent_message_id !== undefined;
     let resolveAdmission: (accepted: boolean) => void = () => {};
     const admission = new Promise<boolean>(resolve => { resolveAdmission = resolve; });
     try {
@@ -419,7 +420,7 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
           setStatus("正在恢复进度…");
           setMessages((v) => [
             ...v,
-            { id: reply, role: "assistant", content: "" },
+            { id: reply, role: "assistant", content: "", pending: true },
           ]);
           replayTimeout = setTimeout(() => {
             if (replaying) disconnect("未能恢复学习进度。");
@@ -438,6 +439,8 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
           ...v,
           {
             id: submission,
+            pending: true,
+            ...(editing ? { parent_message_id: extra.parent_message_id } : {}),
             role: "user",
             content:
               prompt +
@@ -445,7 +448,7 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
               (attached ? `\n[附件：${attached.name}]` : ""),
             attachments: outgoingAttachments(image, filePayload, Array.isArray(extra.attachments) ? extra.attachments as ChatAttachment[] : []),
           },
-          { id: reply, role: "assistant", content: "" },
+          { id: reply, role: "assistant", content: "", pending: true },
         ]);
         sendPacket({
           protocol_version: "2.0",
@@ -453,6 +456,7 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
           content: prompt,
           ...context,
           ...options,
+          ...continuationParent(transcript),
           ...extra,
           llm_selection: turnModel,
           ...(api.workspaceId ? { workspace_id: api.workspaceId } : {}),
@@ -526,6 +530,7 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
           // keeps both text and attachments available for review and retry.
           if (!resumeId && !admitted && event.type !== "error") {
             admitted = true;
+            if (editing) editSubmission.current = submission;
             resolveAdmission(true);
             // Editing a historical message must not erase an unrelated unsent draft.
             if (override === undefined) {
@@ -761,7 +766,16 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
       setError("");
       setTitle(r.title || "学习对话");
       const prefs = r.preferences || {};
-      setBranches(object(prefs.selected_branches) as Record<string, number>);
+      const selected = branchSelection(prefs.selected_branches);
+      const next = editSubmission.current ? savedEditBranch(r.messages || [], selected, editSubmission.current) : selected;
+      setBranches(next);
+      if (next !== selected) {
+        editSubmission.current = "";
+        void api.json(`${path}/branch-selection`, { selected_branches: next }, "PUT").catch(() => {
+          if (alive.current && !api.isClosed && sid.current === currentSession)
+            setNotice("已显示修改后的对话，暂时未能保存版本选择。");
+        });
+      } else if (!active) editSubmission.current = "";
       if (initialSnapshot.current) {
         initialSnapshot.current = false;
         applyInitialPreferences(prefs);
@@ -802,12 +816,12 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
       syncInFlight.current = false;
     }
   }
-  function saveQuestion(messageId?: string) {
+  function saveQuestion(messageId?: Message["id"]) {
     if (api) {
       try {
         questionDraft.set(
           api,
-          photoQuestionDraft(messages, sid.current, messageId),
+          photoQuestionDraft(transcript, sid.current, messageId),
         );
         router.push("/question/new");
       } catch (e) {
@@ -822,18 +836,20 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
     const assertActive = () => { api.assertOpen(); if (!alive.current || controller.signal.aborted || deletion.isDeleting()) throw Error('已取消这次操作。'); };
     setJudging(true);
     try {
-      let feedback = '', collected = false;
+      let judgment: QuizJudgment | undefined;
+      let collected = false;
       if (!q.mastery) {
         const key = JSON.stringify([q.key, answer]);
-        feedback = judgedAnswers.current.get(key) || await judgeQuizAnswer(api, q, answer,
+        judgment = judgedAnswers.current.get(key) ?? await judgeQuizAnswer(api, q, answer,
           (url, headers) => new NativeSocket(url, null, { headers }) as unknown as JudgeSocket, controller.signal);
-        assertActive(); judgedAnswers.current.set(key, feedback);
+        assertActive();
+        if (judgment.verdict !== 'ungraded') judgedAnswers.current.set(key, judgment);
         if (judgedAnswers.current.size > 30) judgedAnswers.current.delete(judgedAnswers.current.keys().next().value!);
-        const saved = await saveJudgedMistake(api, sid.current, q, answer, feedback, judgeVerdict(feedback), assertActive);
+        const saved = await saveJudgedMistake(api, sid.current, q, answer, judgment.feedback, judgment.verdict, assertActive);
         collected = !!saved;
       }
       assertActive(); setStudyAnswers(old => ({ ...old, [q.key]: answer }));
-      const submission = questionSubmission(q, answer, feedback, judgeVerdict(feedback));
+      const submission = questionSubmission(q, answer, judgment?.feedback, judgment?.verdict);
       const accepted = await send(submission.content, submission.context);
       assertActive();
       if (!accepted) throw Error('答案未能提交到对话，请重试。已经收录的错题不会重复新建。');
@@ -926,7 +942,7 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
               icon="chatbubbles-outline"
             />
           )}
-          {visibleBranch(messages, branches)
+          {transcript
             .filter((m) =>
               visibleMessage(m, busy && m.id === messages.at(-1)?.id),
             )
@@ -1175,21 +1191,24 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
         <Text style={s.muted}>已自动收录的题会打开原记录，不会再新建一份。</Text>
         {[...questions].reverse().map(q => <Button key={q.key} secondary
           title={compactConversationTitle(string(q.data.question || q.data.prompt), 24)} onPress={() => void recordStudyQuestion(q)} />)}
-        {messages.filter(m => m.role === 'user').slice().reverse().map((m, i) => <Button key={m.id} secondary
-          title={`${m.attachments?.some(isImageAttachment) ? '拍照题' : '我的提问'} ${messages.filter(x => x.role === 'user').length - i}：${compactConversationTitle(m.content, 16)}`}
+        {transcript.filter(m => m.role === 'user').reverse().map((m, i, rows) => <Button key={m.id} secondary
+          title={`${m.attachments?.some(isImageAttachment) ? '拍照题' : '我的提问'} ${rows.length - i}：${compactConversationTitle(m.content, 16)}`}
           onPress={() => { setRecordOpen(false); saveQuestion(m.id); }} />)}
         {!messages.length && <Text style={s.muted}>先发送题目或照片，再从这里校对记录。</Text>}
       </Page></FormModal> : null}
       {messageMenu ? <MessageActions text={messageMenu.text} conversation={sessionId} onClose={() => setMessageMenu(null)}>
-        {sessionId && !String(messageMenu.message.id).startsWith('mobile_') ? <>
+        {sessionId && !messageMenu.message.pending ? <>
           <Button title="单独追问" secondary icon="chatbubbles-outline" onPress={() => { const m = messageMenu.message; setMessageMenu(null); void startThread(m); }} />
-          {messageMenu.message.role === 'user' && /^\d+$/.test(String(messageMenu.message.id)) && <Button title="修改后再问" secondary icon="create-outline"
+          {messageMenu.message.role === 'user' && <Button title="修改后再问" secondary icon="create-outline"
             onPress={() => { setEditingMessage(messageMenu.message); setMessageMenu(null); }} />}
         </> : null}
-        {Object.hasOwn(messageMenu.message, 'parent_message_id') && messages.filter(x => (x.parent_message_id ?? null) === (messageMenu.message.parent_message_id ?? null)).length > 1 ? <View style={{ gap: 8 }}>
+        {alternatives.length > 1 ? <View style={{ gap: 8 }}>
           <Text style={s.label}>切换对话版本</Text>
-          <Chips value={String(messageMenu.message.id)} items={messages.filter(x => (x.parent_message_id ?? null) === (messageMenu.message.parent_message_id ?? null)).map((x, i) => ({ value: String(x.id), label: `版本 ${i + 1}` }))}
-            onChange={value => { const next = { ...branches, [String(messageMenu.message.parent_message_id ?? null)]: Number(value) };
+          <Chips value={String(messageMenu.message.id)} items={alternatives.map((x, i) => ({ value: String(x.id), label: `版本 ${i + 1}` }))}
+            onChange={value => {
+              const choice = alternatives.find(m => String(m.id) === value);
+              if (!choice) return;
+              const next = { ...branches, [String(choice.parent_message_id ?? null)]: choice.id };
               void api?.json(`/api/sessions/${encodeURIComponent(sessionId)}/branch-selection`, { selected_branches: next }, 'PUT').then(() => { setBranches(next); setMessageMenu(null); }).catch(e => Alert.alert('未能切换', e.message)); }} />
         </View> : null}
       </MessageActions> : null}
@@ -1218,7 +1237,6 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
         const parent = editingMessage.parent_message_id ?? null;
         const accepted = await send(values.content, { parent_message_id: parent, attachments: editingMessage.attachments || [] });
         if (!accepted) throw new Error("问题尚未提交，请检查连接后重试。修改内容已保留。");
-        setBranches(old => { const next = { ...old }; delete next[String(parent)]; return next; });
       }} /> : null}
       {optionsOpen ? (
         <CapabilityOptions

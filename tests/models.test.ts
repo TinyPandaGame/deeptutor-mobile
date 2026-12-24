@@ -36,7 +36,7 @@ test('restored reasoning effort is sent only if the selected model still support
   }), choice, true), data.active);
 });
 test('turn reasoning requires a supported server version, scoped to the connection that reported it', async () => {
-  async function probe(version?: string) {
+  async function probe(version?: unknown) {
     let calls = 0;
     const api = new TutorClient(connection('http://10.0.2.2:8786', 'computer'), null, async url => {
       assert.equal(new URL(String(url)).pathname, '/api/system/update');
@@ -50,13 +50,11 @@ test('turn reasoning requires a supported server version, scoped to the connecti
     assert.equal(calls, 1);
     return result;
   }
-  assert.equal(await probe('1.7.4'), true);
-  assert.equal(await probe('1.7.5'), true);
-  assert.equal(await probe('1.7.6'), true);
-  assert.equal(await probe('1.7.7'), true);
-  assert.equal(await probe('1.8.0'), false);
-  assert.equal(await probe('1.7.2'), false);
-  assert.equal(await probe(), false);
+  for (const version of ['1.7.3', '1.7.4', '1.7.5', '1.7.6', '1.7.7'])
+    assert.equal(await probe(version), true, version);
+  for (const version of ['1.7.2', '1.7.8', '1.7.99', '1.8.0', '1.7.3rc1', '1.7.7zzz', '1.7.7.1',
+    '1.7.7-beta', '1.7.7\n', 'v1.7.7', ['1.7.7'], 177, {}, null, undefined])
+    assert.equal(await probe(version), false, JSON.stringify(version));
 });
 test('personal model endpoint falls back only on 404, never hides auth/server failures', async () => {
   for (const status of [404, 403, 503]) {
