@@ -1,4 +1,5 @@
-import { streamText, type TutorClient, type TurnEvent, type ChatAttachment } from "./client.ts";
+import { runTeacherTurn } from "./teacher-turn.ts";
+import type { TutorClient, ChatAttachment } from "./client.ts";
 import {
   loadModelOptions,
   resolveTurnModel,
@@ -116,102 +117,6 @@ export async function recognizeQuestion(
     api.workspaceId,
     `photo_${Date.now()}_${Math.random().toString(36).slice(2)}`,
   );
-  return new Promise((resolve, reject) => {
-    let socket: JudgeSocket | undefined, unsubscribe: (() => void) | undefined;
-    let finished = false,
-      response = "",
-      session = "",
-      turn = "",
-      lastSeq = 0;
-    const finish = (error?: Error, value?: RecognitionResult) => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      unsubscribe?.();
-      signal.removeEventListener("abort", abort);
-      if (socket) {
-        socket.onclose = null;
-        socket.close();
-      }
-      if (error) reject(error);
-      else resolve(value!);
-    };
-    const stop = (message: string) => {
-      // Closing a socket alone does not stop an upstream turn.
-      if (turn && socket)
-        try {
-          socket.send(
-            JSON.stringify({
-              type: "cancel_turn",
-              protocol_version: "2.0",
-              turn_id: turn,
-              command_id: `cancel_${command.client_submission_id}`,
-            }),
-          );
-        } catch {}
-      finish(Error(message));
-    };
-    const abort = () => stop("已停止识别，照片和已填内容仍保留。");
-    const timer = setTimeout(
-      () => stop("识别超时，照片仍保留。可以查看识别记录，或更换模型后重试。"),
-      timeoutMs,
-    );
-    try {
-      check();
-      signal.addEventListener("abort", abort, { once: true });
-      const transport = api.socketOptions();
-      socket = createSocket(transport.url, transport.headers);
-      unsubscribe = api.onClose(abort);
-      socket.onopen = () => {
-        try {
-          check();
-          socket?.send(JSON.stringify(command));
-        } catch (e) {
-          finish(e as Error);
-        }
-      };
-      socket.onmessage = (e) => {
-        if (finished) return;
-        try {
-          check();
-          const event = JSON.parse(String(e.data)) as TurnEvent;
-          if (event.seq && event.seq <= lastSeq) return;
-          if (event.seq) lastSeq = event.seq;
-          if (event.session_id && event.session_id !== session) {
-            session = event.session_id;
-            onSession(session);
-          }
-          if (event.turn_id) turn = event.turn_id;
-          if (event.type === "content" || event.type === "result") {
-            response = streamText(event, response);
-            if (response.length > 60000)
-              stop("识别内容过长，请裁剪到一道题后重试。");
-          } else if (event.type === "done") {
-            finish(undefined, {
-              ...parseRecognizedQuestion(response),
-              session_id: session,
-              turn_id: turn,
-            });
-          } else if (
-            event.type === "error" ||
-            event.type === "protocol_error"
-          ) {
-            finish(
-              Error(
-                "学习服务未完成识别。请检查识图模型与 API Key 后重试；照片仍保留。",
-              ),
-            );
-          } else if (event.type === "wait_for_input") {
-            stop("需要更清晰或更完整的题目照片，请重新裁剪后识别。");
-          }
-        } catch (e) {
-          stop((e as Error).message);
-        }
-      };
-      socket.onerror = socket.onclose = () =>
-        finish(Error("识别连接中断，照片仍保留。请查看识别记录后重试。"));
-    } catch (e) {
-      finish(e as Error);
-    }
-  });
+  const result = await runTeacherTurn(api, command, createSocket, signal, timeoutMs, onSession, "photo");
+  return { ...parseRecognizedQuestion(result.response), session_id:result.session,turn_id:result.turn };
 }

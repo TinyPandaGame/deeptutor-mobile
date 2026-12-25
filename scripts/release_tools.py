@@ -55,6 +55,10 @@ def audit_archive(archive):
             if re.search(r'\.(?:jks|keystore|p12|mobileprovision)$', name, re.I):
                 raise ValueError('Signing material in archive: ' + name)
             data = bundle.read(name)
+            # Hermes can embed the compiler input filename in its debug table.
+            if name.endswith(('.bundle', '.jsbundle', '.hbc')) and re.search(
+                    rb'(?:/(?:Users|home)/|[A-Za-z]:[\\/]Users[\\/])[^/\\\x00\r\n]{1,255}[\\/]', data):
+                raise ValueError('Local build path in archive entry: ' + name)
             if any(t.lower().encode() in data.lower() for t in terms) or any(re.search(p, data) for p in patterns):
                 raise ValueError('Potential private material in archive entry: ' + name)
     return len(bundle.namelist())

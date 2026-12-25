@@ -67,6 +67,12 @@ export default function Home() {
 
       <View style={styles.ongoing}>
         <Row
+          title="每日一课"
+          detail="小学数学 · 跟课本学或沿知识链探索"
+          icon="sunny-outline"
+          onPress={() => router.push({ pathname: "/feature", params: { area: "daily" } })}
+        />
+        <Row
           title="进行中"
           detail="查看进度、继续答题或停止任务"
           icon="time-outline"

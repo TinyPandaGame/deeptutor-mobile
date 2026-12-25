@@ -14,6 +14,7 @@ type Tool = {
 const coreTools: { title: string; items: Tool[] } = {
   title: "快速开始",
   items: [
+    { title: "每日一课", icon: "sunny-outline", destination: { pathname: "/feature", params: { area: "daily" } } },
     { title: "聊天与提问", icon: "chatbubbles-outline", destination: "/chat/new" },
     { title: "拍照提问", icon: "camera-outline", destination: "/capture" },
     { title: "错题本", icon: "book-outline", destination: "/(tabs)/mistakes" },

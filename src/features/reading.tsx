@@ -57,12 +57,14 @@ const base = "/api/reading";
 export function Reading({
   id = "",
   material = "",
+  initialPage,
 }: {
   id?: string;
   material?: string;
+  initialPage?: number;
 }) {
   const { api } = useAuth();
-  if (material) return <Reader key={JSON.stringify([api?.scope, id, material])} id={material} workspace={id} />;
+  if (material) return <Reader key={JSON.stringify([api?.scope, id, material,initialPage])} id={material} workspace={id} initialPage={initialPage} />;
   if (id) return <Collection key={id} id={id} />;
   return <Library />;
 }
@@ -500,14 +502,16 @@ function Collection({ id }: { id: string }) {
     </Page>
   );
 }
-function Reader({ id, workspace }: { id: string; workspace: string }) {
+function Reader({ id, workspace, initialPage }: { id: string; workspace: string; initialPage?: number }) {
   const { C, s } = useUiTheme();
   const { api } = useAuth();
   const path = base + "/materials/" + enc(id);
   const r = useResource<Material>(path);
   const pos = useResource<{ locator: number }>(path + "/position");
-  const [selectedPage, setPage] = useState<number | null>(null);
-  const page = selectedPage ?? Math.max(1, pos.data?.locator || 1);
+  const [selectedPage, setPage] = useState<number | null>(
+    initialPage && Number.isSafeInteger(initialPage) && initialPage > 0 && initialPage <= 100000 ? initialPage : null,
+  );
+  const page = Math.min(r.data?.unit_count || Infinity, selectedPage ?? Math.max(1, pos.data?.locator || 1));
   const [mode, setMode] = useState("page");
   const [panel, setPanel] = useState("read");
   const media = useResource<{ name: string; locator: number; mime?: string }[]>(

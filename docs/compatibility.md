@@ -1,6 +1,6 @@
 # 兼容范围与上游依据
 
-开发版源码以官方 [DeepTutor v1.7.7](https://github.com/HKUDS/DeepTutor/tree/v1.7.7) 为适配目标，继续支持 [v1.7.4](https://github.com/HKUDS/DeepTutor/tree/v1.7.4)。已发布的 Android 0.4.9 包仍以 1.7.4 为目标。详见[本地验证记录](validation.md)。
+Android 0.4.10 以官方 [DeepTutor v1.7.7](https://github.com/HKUDS/DeepTutor/tree/v1.7.7) 为适配目标，继续支持 [v1.7.4](https://github.com/HKUDS/DeepTutor/tree/v1.7.4)。详见[本地验证记录](validation.md)。
 
 ## 1.7.7 与 1.7.4 的差异
 

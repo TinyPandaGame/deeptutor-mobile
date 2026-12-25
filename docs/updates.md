@@ -4,7 +4,7 @@
 
 客户端只读取 `TinyPandaGame/deeptutor-mobile` 的 GitHub Releases。DeepTutor 官方更新先经过我们的适配与测试，再形成客户端发行版本；不会直接消费官方仓库、主分支提交或草稿。
 
-0.4.9 提供完整 Android APK。新版桌面图标随原生安装包提供，原生版本为 0.4.9、versionCode 9。当前版本的更新入口在「我的 → 设置 → 应用更新」。iOS 工程为 0.3.2。
+[0.4.10](releases/0.4.10.md) 提供完整 Android APK，沿用原生版本 0.4.9、versionCode 9。本次没有下发 OTA。当前版本的更新入口在「我的 → 设置 → 应用更新」。iOS 工程为 0.3.2。
 
 ## 使用方式
 

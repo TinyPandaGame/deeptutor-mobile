@@ -94,6 +94,15 @@ class ReleaseChecks(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 audit_archive(self.archive(name, data))
 
+    def test_compiled_bundles_cannot_expose_build_home_directories(self):
+        entry = 'assets/index.android.bundle'
+        for root in (b'/Users', b'/home', b'C:\\Users'):
+            sep = root[2:3] if root.startswith(b'C:') else b'/'
+            data = b'\x00' + sep.join([root, b'Test Builder', b'build', b'index.android.js']) + b'\x00'
+            with self.subTest(root=root), self.assertRaisesRegex(ValueError, 'Local build path'):
+                audit_archive(self.archive(entry, data))
+        self.assertEqual(audit_archive(self.archive(entry, b'\x00index.android.js\x00')), 1)
+
     def test_custom_private_terms_are_checked_in_binary_strings(self):
         with patch.dict(os.environ, {'SOURCE_PRIVATE_TERMS_JSON': json.dumps(['private.example'])}):
             with self.assertRaises(ValueError):

@@ -1,3 +1,4 @@
+import { useStudyBoard } from "./study-board";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { router } from "expo-router";
@@ -50,6 +51,7 @@ export function Mastery({ id = "" }: { id?: string }) {
   const [editor, setEditor] = useState("");
   const [pending, setPending] = useState<{ mode: string; text: string } | null>(null);
   const [model, setModel] = useState<ModelSelection | null>(null);
+  const studyBoard = useStudyBoard(model);
   const action = useAction();
   const t = r.data;
   function start(mode: string) {
@@ -85,9 +87,11 @@ export function Mastery({ id = "" }: { id?: string }) {
         </>
       ) : t ? (
         <>
+          {studyBoard.canvas}
           <Prose text={t.metadata.goal} />
           <ReadAloud text={t.metadata.goal} conversation={`mastery:${id}`} />
           <Actions>
+            <Button title="互动板书" secondary icon="pencil-outline" onPress={()=>void studyBoard.open("topic-"+id,[t.name,t.metadata.goal,t.next?.knowledge_point_name].filter(Boolean).join(" · "))} />
             <Button title="继续学习" onPress={() => start("study")} />
             <Button
               title="安排复习"

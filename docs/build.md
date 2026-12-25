@@ -2,7 +2,7 @@
 
 ## 使用发行附件
 
-Android 使用 [0.4.9 APK](https://github.com/TinyPandaGame/deeptutor-mobile/releases/download/v0.4.9/deeptutor-mobile-0.4.9-arm64-v8a.apk)，iOS 工程为 [0.3.2 ZIP](https://github.com/TinyPandaGame/deeptutor-mobile/releases/download/v0.3.2/deeptutor-mobile-0.3.2-ios-project.zip)。附件校验值、签名和实际测试范围分别见 [Android 0.4.9 Release](https://github.com/TinyPandaGame/deeptutor-mobile/releases/tag/v0.4.9) 和 [iOS 0.3.2 Release](https://github.com/TinyPandaGame/deeptutor-mobile/releases/tag/v0.3.2)。
+Android 使用 [0.4.10 APK](https://github.com/TinyPandaGame/deeptutor-mobile/releases/download/v0.4.10/deeptutor-mobile-0.4.10-arm64-v8a.apk)，iOS 工程为 [0.3.2 ZIP](https://github.com/TinyPandaGame/deeptutor-mobile/releases/download/v0.3.2/deeptutor-mobile-0.3.2-ios-project.zip)。附件校验值、签名和实际测试范围分别见 [Android 0.4.10 Release](https://github.com/TinyPandaGame/deeptutor-mobile/releases/tag/v0.4.10) 和 [iOS 0.3.2 Release](https://github.com/TinyPandaGame/deeptutor-mobile/releases/tag/v0.3.2)。
 
 ### Android APK
 
@@ -143,7 +143,7 @@ npm run export:source -- --output-dir <交付目录>
 
 iOS 分享扩展的 App Group 根据 bundle identifier 生成。真机发行需配置自己的 App Group、证书和 provisioning；模拟器构建通过不能替代真机验证。
 
-Android 0.4.9 APK 的原生版本为 `0.4.9`、versionCode 9。新版桌面图标随完整 APK 提供。当前版本的更新入口在「我的 → 设置 → 应用更新」。公开 iOS 工程为 0.3.2。
+Android 0.4.10 APK 沿用原生版本 `0.4.9`、versionCode 9。请在应用内确认客户端版本。当前版本的更新入口在「我的 → 设置 → 应用更新」。公开 iOS 工程为 0.3.2。
 
 ### 独立模拟器验收
 

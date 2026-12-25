@@ -51,6 +51,7 @@ import {
   personaLabels,
 } from "../../features/capabilities";
 import { Content, QuestionCard, Data, object, array, string } from "../../features/content";
+import { boardTopic, useStudyBoard } from "../../features/study-board";
 import { ChatReply } from "../../features/chat-reply";
 import {
   conversationTitle,
@@ -120,6 +121,7 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
   const [modelOpen, setModelOpen] = useState(false);
   const [modelChoice, setModelChoice] = useState<ModelSelection | null>(() => selection(initialDraft?.context.llm_selection));
   const [models, setModels] = useState<ModelOptions | null>(null);
+  const studyBoard = useStudyBoard(modelChoice);
   const chatModel = selectedModel(models, modelChoice);
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -158,6 +160,15 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
           : "",
   );
   const [photo, setPhoto] = useState<Photo | undefined>(initialPhoto);
+  function openBoard(message?:Message) {
+    if (!message && photo) return void studyBoard.open("photo-"+photo.uri,text===PHOTO_QUESTION_PROMPT?"":text,outgoingAttachments(photo)[0]);
+    if (!message && activeQuestion && boardTopic(activeQuestion.data))
+      return void studyBoard.open("quiz-"+activeQuestion.key,boardTopic(activeQuestion.data));
+    const m=message || transcript.findLast(m=>m.role==="user");
+    const attachment=m?.attachments?.find(isImageAttachment);
+    const topic=m?.content.replace(/\n?\[已附题目照片\]/g,"")||text;
+    void studyBoard.open(m?"message-"+m.id:"draft-"+text,topic===PHOTO_QUESTION_PROMPT?"":topic,attachment);
+  }
   const [document, setDocument] =
     useState<DocumentPicker.DocumentPickerAsset | null>(null);
   const [picking, setPicking] = useState(false);
@@ -994,6 +1005,7 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
                   events={m.events}
                   streaming={busy && m.id === messages.at(-1)?.id}
                   traceOpen={traceOpen}
+                  onBoard={question=>void studyBoard.open("mastery-"+m.id+"-"+string(question.question_id),boardTopic(question))}
                   onAnswer={async (question, answer, mastery) => {
                     if (sending.current) throw new Error("请等待当前讲解完成。");
                     if (mastery) {
@@ -1078,7 +1090,8 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
                 source={{ uri: photo.uri }}
                 style={{ width: 52, height: 52, borderRadius: 9 }}
               />
-              <Text style={[s.muted, { flex: 1 }]}>照片已就绪，点击发送后开始识别</Text>
+              <Text style={[s.muted, { flex: 1 }]}>照片已就绪</Text>
+              <SmallAction title="上板书" icon="pencil-outline" onPress={()=>openBoard()}/>
               <Pressable
                 accessibilityLabel="移除照片"
                 accessibilityRole="button"
@@ -1196,7 +1209,9 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
           onPress={() => { setRecordOpen(false); saveQuestion(m.id); }} />)}
         {!messages.length && <Text style={s.muted}>先发送题目或照片，再从这里校对记录。</Text>}
       </Page></FormModal> : null}
+      {studyBoard.canvas}
       {messageMenu ? <MessageActions text={messageMenu.text} conversation={sessionId} onClose={() => setMessageMenu(null)}>
+        <Button title="在板书上讲" secondary icon="pencil-outline" onPress={()=>{const m=messageMenu.message;setMessageMenu(null);openBoard(m)}} />
         {sessionId && !messageMenu.message.pending ? <>
           <Button title="单独追问" secondary icon="chatbubbles-outline" onPress={() => { const m = messageMenu.message; setMessageMenu(null); void startThread(m); }} />
           {messageMenu.message.role === 'user' && <Button title="修改后再问" secondary icon="create-outline"
@@ -1215,6 +1230,7 @@ function Chat({ id, questionId }: { id: string; questionId?: string }) {
       <SideDrawer visible={menuOpen} title="对话操作" onClose={() => setMenuOpen(false)}>
         {dismiss => <>
           <Text accessibilityRole="header" style={[s.label, { marginBottom: 8 }]}>讲解</Text>
+          <Row title="互动板书" icon="pencil-outline" detail="写一写，框选这一步问老师" onPress={()=>dismiss(()=>openBoard())} />
           <Row title="学习方式" icon="options-outline" onPress={() => dismiss(() => setOptionsOpen(true))} />
           <Row title={traceOpen ? "收起学习过程" : "查看学习过程"} icon="list-outline"
             onPress={() => dismiss(() => setTraceOpen(value => !value))} />

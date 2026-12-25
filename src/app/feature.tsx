@@ -11,6 +11,7 @@ import { Books } from "../features/books";
 import { Explore } from "../features/capabilities";
 import { Workspaces } from "../features/workspaces";
 import { Profile } from "../features/profile";
+import { DailyLesson } from "../features/daily-lesson";
 import { DisplaySettings } from "../features/display-settings";
 export default function Feature() {
   const p = useLocalSearchParams<{
@@ -22,13 +23,15 @@ export default function Feature() {
     capability?: string;
   }>();
   switch (p.area) {
+    case "daily":
+      return <DailyLesson />;
     case "profile":
       return <Profile />;
     case "display":
       return <DisplaySettings />;
     case "reading":
       return (
-        <Reading key={p.id + p.material!} id={p.id} material={p.material} />
+        <Reading key={JSON.stringify([p.id,p.material,p.page])} id={p.id} material={p.material} initialPage={Number(p.page)} />
       );
     case "notebooks":
       return <Notebooks key={p.id} id={p.id} />;

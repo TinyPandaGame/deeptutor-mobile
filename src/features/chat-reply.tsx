@@ -17,12 +17,13 @@ function displayBody(content: string, events: TurnEvent[]) {
 
 const noEvents: TurnEvent[] = [];
 
-export function ChatReply({ role, content, events = noEvents, streaming, traceOpen, onAnswer }: {
+export function ChatReply({ role, content, events = noEvents, streaming, traceOpen, onAnswer, onBoard }: {
   role: string;
   content: string;
   events?: TurnEvent[];
   streaming: boolean;
   traceOpen: boolean;
+  onBoard?: (question:Data)=>void;
   onAnswer: (question: Data, answer: string, mastery: boolean) => Promise<void>;
 }) {
   const { C, s } = useUiTheme();
@@ -75,6 +76,8 @@ export function ChatReply({ role, content, events = noEvents, streaming, traceOp
       return (
         <View key={index}>
           {remainingPages.length > 0 && <PresentedSourcePages pages={remainingPages} />}
+          {!!mastery && onBoard && !streaming && <Text accessibilityRole="button" onPress={()=>onBoard(object(mastery))}
+            style={[s.label,{paddingVertical:12,color:C.teal}]}>在板书上试一试</Text>}
           {payload ? <Content value={payload} onAnswer={(q, answer) => onAnswer(q, answer, !!mastery)} /> : null}
           {Object.keys(grade).length > 0 && (
             <View style={s.notice}>

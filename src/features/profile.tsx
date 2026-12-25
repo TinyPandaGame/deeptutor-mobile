@@ -7,7 +7,7 @@ import { Editor, ResourceState, useAction } from "./common";
 import { explanationPresets, gradePresets, readingPresets } from "../lib/study-presets";
 
 export type ProfileInfo = { id: string; username: string; role: string; can_change_password?: boolean; must_change_password?: boolean };
-type LearnerProfile = { age?: number; grade_level?: string; curriculum?: string; language?: string; reading_level?: string; explanation_style?: string };
+export type LearnerProfile = { age?: number; grade_level?: string; curriculum?: string; language?: string; reading_level?: string; explanation_style?: string };
 export function Profile() {
   const { C, s } = useUiTheme();
   const { api, changePassword } = useAuth();
